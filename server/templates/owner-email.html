@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<title>New Enquiry</title>
+</head>
+<body style="margin:0;padding:0;background-color:#F0EDE8;font-family:Arial,Helvetica,sans-serif;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F0EDE8;">
+  <tr>
+    <td align="center" style="padding:40px 20px;">
+
+      <!-- Card -->
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background-color:#FFFFFF;">
+
+        <!-- Header bar -->
+        <tr>
+          <td style="background-color:#C4652E;padding:16px 32px;">
+            <p style="margin:0;font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#FFFFFF;">New Enquiry — Action Required</p>
+          </td>
+        </tr>
+
+        <!-- Title row -->
+        <tr>
+          <td style="padding:28px 32px 20px;border-bottom:2px solid #1A1A1A;">
+            <p style="margin:0;font-size:22px;font-weight:700;color:#1A1A1A;">{{EVENT_TYPE}} — {{NAME}}</p>
+            <p style="margin:6px 0 0;font-size:13px;color:#6B6560;">Received {{RECEIVED_AT}}</p>
+          </td>
+        </tr>
+
+        <!-- Submitted Fields -->
+        <tr>
+          <td style="padding:24px 32px 20px;">
+            <p style="margin:0 0 14px;font-size:11px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:#7A8B6F;">Submission Details</p>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid #E8E5E0;border-collapse:collapse;">
+              {{DETAIL_ROWS}}
+            </table>
+          </td>
+        </tr>
+
+        <!-- AI Briefing -->
+        <tr>
+          <td style="padding:0 32px 28px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#FAFAF7;border-left:3px solid #C4652E;padding:0;">
+              <tr>
+                <td style="padding:20px 20px 20px 20px;">
+                  <p style="margin:0 0 12px;font-size:11px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:#C4652E;">AI Briefing</p>
+                  <div style="font-size:14px;line-height:1.7;color:#2C2C2C;white-space:pre-wrap;">{{AI_BRIEFING}}</div>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- Reply CTA -->
+        <tr>
+          <td style="padding:0 32px 32px;text-align:center;">
+            <a href="mailto:{{ENQUIRER_EMAIL}}?subject=Re: Your {{EVENT_TYPE}} Enquiry&body=Dear {{NAME}}," style="display:inline-block;background-color:#1A1A1A;color:#FFFFFF;font-size:13px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;text-decoration:none;padding:14px 32px;">Reply to {{NAME}}</a>
+          </td>
+        </tr>
+
+        <!-- Footer -->
+        <tr>
+          <td style="padding:16px 32px;background-color:#F0EDE8;">
+            <p style="margin:0;font-size:12px;color:#9B9590;">This notification was sent to {{BUSINESS_EMAIL}} — {{BUSINESS_NAME}}</p>
+          </td>
+        </tr>
+
+      </table>
+      <!-- /Card -->
+
+    </td>
+  </tr>
+</table>
+</body>
+</html>

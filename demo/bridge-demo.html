@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Form Bridge Demo — EnquiryWidget</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #F0EDE8;
+      font-family: 'DM Sans', system-ui, sans-serif;
+      color: #1A1A1A;
+      min-height: 100vh;
+    }
+
+    nav {
+      background: #1A1A1A;
+      padding: 0 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 56px;
+    }
+    .nav-brand { font-family: 'Fraunces', Georgia, serif; font-size: 17px; color: #FAFAF7; }
+    .nav-links { display: flex; gap: 24px; }
+    .nav-links a { font-size: 13px; color: #9B9590; text-decoration: none; }
+    .nav-links a:hover { color: #FAFAF7; }
+    .nav-links a.active { color: #C4652E; }
+
+    .page-hero {
+      text-align: center;
+      padding: 64px 24px 40px;
+    }
+    .page-hero h1 {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: clamp(28px, 4vw, 44px);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      margin-bottom: 14px;
+    }
+    .page-hero p { font-size: 15px; color: #6B6560; line-height: 1.6; max-width: 440px; margin: 0 auto; }
+
+    /* ── The "existing website" simulation wrapper ───────────────────────────── */
+    .site-mock {
+      max-width: 760px;
+      margin: 0 auto 60px;
+      padding: 0 24px;
+    }
+
+    .site-mock-header {
+      background: #2B1810;
+      padding: 24px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .site-mock-header span { color: #E8C9A8; font-family: 'Fraunces', Georgia, serif; font-size: 20px; }
+    .site-mock-header nav { display: flex; gap: 20px; }
+    .site-mock-header nav a { font-size: 13px; color: rgba(232,201,168,0.6); text-decoration: none; }
+
+    .site-mock-body {
+      background: #FFFEF9;
+      padding: 48px 40px 56px;
+    }
+
+    .site-mock-body h2 {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 30px;
+      font-weight: 600;
+      color: #2B1810;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+    .site-mock-body > p {
+      font-size: 14px;
+      color: #7A6558;
+      margin-bottom: 36px;
+      line-height: 1.6;
+    }
+
+    /* ── Custom form styles (existing website's own CSS) ────────────────────── */
+    .custom-form { max-width: 480px; }
+
+    .custom-form .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 540px) { .custom-form .form-row { grid-template-columns: 1fr; } }
+
+    .custom-form .form-field { margin-bottom: 20px; }
+
+    .custom-form label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #7A6558;
+      margin-bottom: 6px;
+    }
+
+    .custom-form input[type="text"],
+    .custom-form input[type="email"],
+    .custom-form input[type="tel"],
+    .custom-form select,
+    .custom-form textarea {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1.5px solid #DDD8D0;
+      background: #FAFAF7;
+      font-family: 'DM Sans', system-ui, sans-serif;
+      font-size: 14px;
+      color: #1A1A1A;
+      outline: none;
+      border-radius: 2px;
+      transition: border-color 150ms ease;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .custom-form input:focus,
+    .custom-form select:focus,
+    .custom-form textarea:focus {
+      border-color: #C4652E;
+    }
+    .custom-form textarea {
+      min-height: 100px;
+      resize: vertical;
+      line-height: 1.55;
+    }
+    .custom-form input::placeholder,
+    .custom-form textarea::placeholder { color: #BCB4AC; }
+
+    /* Bridge injects errors next to fields */
+    .custom-form .eq-bridge-input-error { border-color: #C0392B !important; }
+
+    .custom-form button[type="submit"] {
+      width: 100%;
+      background: #2B1810;
+      color: #E8C9A8;
+      border: none;
+      padding: 15px 24px;
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      transition: background 150ms ease, transform 80ms ease;
+      margin-top: 8px;
+    }
+    .custom-form button[type="submit"]:hover { background: #3D221A; }
+    .custom-form button[type="submit"]:active { transform: scale(0.99); }
+    .custom-form button[type="submit"]:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    /* Success message shown by the bridge */
+    #booking-success {
+      display: none;
+      padding: 20px 24px;
+      background: #EFF2ED;
+      border-left: 3px solid #7A8B6F;
+      margin-top: 16px;
+      font-size: 14px;
+      line-height: 1.6;
+      color: #2D3B28;
+    }
+
+    /* ── Code snippet below ──────────────────────────────────────────────────── */
+    .code-panel {
+      background: #1A1A1A;
+      padding: 28px 32px;
+      margin-top: 32px;
+      font-family: 'DM Mono', 'Fira Code', 'Courier New', monospace;
+      font-size: 13px;
+      line-height: 1.75;
+      color: #E8E5E0;
+    }
+    .code-panel-label {
+      font-family: 'DM Sans', system-ui, sans-serif;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #7A8B6F;
+      margin-bottom: 16px;
+    }
+    .code-panel .kw  { color: #C4652E; }
+    .code-panel .str { color: #7A8B6F; }
+    .code-panel .cm  { color: #4A4640; }
+    .code-panel .at  { color: #D4A574; }
+
+    footer {
+      background: #1A1A1A;
+      padding: 24px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    footer p { font-size: 13px; color: #5A5650; }
+    footer a { color: #7A8B6F; text-decoration: none; }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <span class="nav-brand">EnquiryWidget</span>
+    <div class="nav-links">
+      <a href="index.html">Drop-in Widget</a>
+      <a href="bridge-demo.html" class="active">Form Bridge</a>
+    </div>
+  </nav>
+
+  <section class="page-hero">
+    <h1>Use your own form.<br>Keep your design.</h1>
+    <p>Already have a booking form on your site? Add one attribute and the bridge connects it to the AI backend — no redesign required.</p>
+  </section>
+
+  <div class="site-mock">
+
+    <!-- Simulated existing website with its own form design -->
+    <div class="site-mock-header">
+      <span>The Velvet Room</span>
+      <nav>
+        <a href="#">About</a>
+        <a href="#">Menus</a>
+        <a href="#">Private Events</a>
+        <a href="#">Contact</a>
+      </nav>
+    </div>
+
+    <div class="site-mock-body">
+      <h2>Private Dining Enquiry</h2>
+      <p>Complete the form below and our events team will be in touch within 24 hours to discuss your reservation.</p>
+
+      <!--
+        THIS is the only change needed on an existing form:
+        - Add data-enquiry-bridge
+        - Add data-api pointing to your server
+        - Make sure field name="" attributes match the expected names
+      -->
+      <form
+        class="custom-form"
+        data-enquiry-bridge
+        data-api="http://localhost:3001/api/enquiry"
+        data-success-message="Thank you for your enquiry. Our team will be in touch within 24 hours."
+        data-success-selector="#booking-success"
+        data-hide-on-success="true"
+      >
+        <div class="form-row">
+          <div class="form-field">
+            <label for="name">Full Name</label>
+            <input type="text" id="name" name="name" placeholder="Jane Smith" required>
+          </div>
+          <div class="form-field">
+            <label for="email">Email Address</label>
+            <input type="email" id="email" name="email" placeholder="jane@example.com" required>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="phone">Phone <span style="font-weight:400;text-transform:none;letter-spacing:0;font-size:11px;color:#BCB4AC;">(optional)</span></label>
+            <input type="tel" id="phone" name="phone" placeholder="+44 7700 000000">
+          </div>
+          <div class="form-field">
+            <label for="eventType">Occasion</label>
+            <select id="eventType" name="eventType">
+              <option value="">Select…</option>
+              <option value="Private Dining">Private Dining</option>
+              <option value="Birthday Dinner">Birthday Dinner</option>
+              <option value="Anniversary Dinner">Anniversary Dinner</option>
+              <option value="Corporate Dinner">Corporate Dinner</option>
+              <option value="Wedding Rehearsal">Wedding Rehearsal</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="preferredDate">Preferred Date <span style="font-weight:400;text-transform:none;letter-spacing:0;font-size:11px;color:#BCB4AC;">(optional)</span></label>
+            <input type="date" id="preferredDate" name="preferredDate">
+          </div>
+          <div class="form-field">
+            <label for="guestCount">Number of Guests <span style="font-weight:400;text-transform:none;letter-spacing:0;font-size:11px;color:#BCB4AC;">(optional)</span></label>
+            <input type="number" id="guestCount" name="guestCount" placeholder="e.g. 12" min="1" max="200">
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="message">Tell Us About Your Evening</label>
+          <textarea id="message" name="message" placeholder="Occasion, dietary requirements, wine preferences, atmosphere you'd like — anything that helps us prepare…" required></textarea>
+        </div>
+
+        <div class="form-field">
+          <label for="referralSource">How did you hear about us? <span style="font-weight:400;text-transform:none;letter-spacing:0;font-size:11px;color:#BCB4AC;">(optional)</span></label>
+          <select id="referralSource" name="referralSource">
+            <option value="">Select…</option>
+            <option value="Google">Google</option>
+            <option value="Instagram">Instagram</option>
+            <option value="Friend or Family">Friend or Family</option>
+            <option value="Previous Visit">Previous Visit</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+
+        <button type="submit" data-loading-text="Sending…">Reserve Your Evening</button>
+      </form>
+
+      <!-- Bridge reveals this on success -->
+      <div id="booking-success"></div>
+    </div>
+
+    <!-- Code snippet -->
+    <div class="code-panel">
+      <p class="code-panel-label">What was added to the existing form</p>
+<pre><span class="cm">&lt;!-- Before: just a normal form --&gt;</span>
+<span class="kw">&lt;form</span> class=<span class="str">"custom-form"</span><span class="kw">&gt;</span>...&lt;/form&gt;
+
+<span class="cm">&lt;!-- After: three data attributes connect it to the backend --&gt;</span>
+<span class="kw">&lt;form</span>
+  class=<span class="str">"custom-form"</span>
+  <span class="at">data-enquiry-bridge</span>
+  <span class="at">data-api</span>=<span class="str">"https://your-domain.com/api/enquiry"</span>
+  <span class="at">data-success-selector</span>=<span class="str">"#booking-success"</span>
+<span class="kw">&gt;</span>...&lt;/form&gt;
+
+<span class="cm">&lt;!-- Load the bridge script once (anywhere in the page) --&gt;</span>
+<span class="kw">&lt;script</span> src=<span class="str">"https://your-domain.com/widget/enquiry-form-bridge.min.js"</span><span class="kw">&gt;&lt;/script&gt;</span></pre>
+    </div>
+
+  </div>
+
+  <footer>
+    <p>EnquiryWidget Form Bridge Demo</p>
+    <p><a href="index.html">← Back to widget demo</a></p>
+  </footer>
+
+  <script src="../widget/dist/enquiry-form-bridge.min.js"></script>
+
+</body>
+</html>

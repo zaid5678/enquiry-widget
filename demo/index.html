@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EnquiryWidget — Live Demo</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #F0EDE8;
+      --card: #FAFAF7;
+      --text: #1A1A1A;
+      --muted: #6B6560;
+      --accent: #C4652E;
+      --sage: #7A8B6F;
+    }
+
+    body {
+      background: var(--bg);
+      font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Nav ─────────────────────────────────────────────────────────────────── */
+    nav {
+      background: #1A1A1A;
+      padding: 0 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 56px;
+    }
+
+    .nav-brand {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 17px;
+      color: #FAFAF7;
+      letter-spacing: -0.01em;
+    }
+
+    .nav-tag {
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #7A8B6F;
+      background: rgba(122, 139, 111, 0.15);
+      padding: 4px 10px;
+      border-radius: 2px;
+    }
+
+    /* ── Page Hero ───────────────────────────────────────────────────────────── */
+    .page-hero {
+      text-align: center;
+      padding: 72px 24px 48px;
+    }
+
+    .page-hero h1 {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: clamp(32px, 5vw, 52px);
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      color: #1A1A1A;
+      margin-bottom: 16px;
+    }
+
+    .page-hero h1 em {
+      font-style: italic;
+      color: var(--accent);
+    }
+
+    .page-hero p {
+      font-size: 16px;
+      color: var(--muted);
+      line-height: 1.6;
+      max-width: 480px;
+      margin: 0 auto;
+    }
+
+    /* ── Demo Container ──────────────────────────────────────────────────────── */
+    .demo-wrap {
+      max-width: 680px;
+      margin: 0 auto 80px;
+      padding: 0 24px;
+    }
+
+    /* Shadow for the widget card */
+    #enquiry-form {
+      box-shadow: 0 2px 24px rgba(0,0,0,0.07), 0 0 0 1px rgba(0,0,0,0.04);
+    }
+
+    /* ── Config Panel (below the widget) ─────────────────────────────────────── */
+    .config-panel {
+      margin-top: 40px;
+      background: #1A1A1A;
+      color: #E8E5E0;
+      padding: 28px 32px;
+      font-family: 'DM Mono', 'Fira Code', 'Courier New', monospace;
+      font-size: 13px;
+      line-height: 1.7;
+      position: relative;
+    }
+
+    .config-panel-label {
+      font-family: 'DM Sans', system-ui, sans-serif;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #7A8B6F;
+      margin-bottom: 16px;
+    }
+
+    .config-panel .kw  { color: #C4652E; }
+    .config-panel .str { color: #7A8B6F; }
+    .config-panel .cm  { color: #5A5650; }
+    .config-panel .fn  { color: #D4A574; }
+
+    /* ── Info Cards ──────────────────────────────────────────────────────────── */
+    .info-grid {
+      max-width: 680px;
+      margin: 0 auto 80px;
+      padding: 0 24px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+    }
+
+    .info-card {
+      background: var(--card);
+      padding: 24px;
+    }
+
+    .info-card-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+      font-size: 16px;
+    }
+
+    .info-card h3 {
+      font-size: 14px;
+      font-weight: 600;
+      color: #1A1A1A;
+      margin-bottom: 6px;
+    }
+
+    .info-card p {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    /* ── Footer ──────────────────────────────────────────────────────────────── */
+    footer {
+      background: #1A1A1A;
+      padding: 24px 40px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    footer p { font-size: 13px; color: #5A5650; }
+    footer a { color: #7A8B6F; text-decoration: none; }
+    footer a:hover { color: #FAFAF7; }
+
+    @media (max-width: 600px) {
+      nav { padding: 0 20px; }
+      footer { padding: 20px; flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+  <!-- Fonts loaded by the widget, but we also load them here for the page UI -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <!-- ── Nav ─────────────────────────────────────────────────────────────── -->
+  <nav>
+    <span class="nav-brand">EnquiryWidget</span>
+    <span class="nav-tag">Live Demo</span>
+  </nav>
+
+  <!-- ── Hero ────────────────────────────────────────────────────────────── -->
+  <section class="page-hero">
+    <h1>Your enquiry form,<br><em>beautifully embedded.</em></h1>
+    <p>Drop this widget into any website. It collects event details, uses AI to craft a personalised reply, and notifies you instantly.</p>
+  </section>
+
+  <!-- ── Widget Demo ──────────────────────────────────────────────────────── -->
+  <div class="demo-wrap">
+    <div id="enquiry-form"></div>
+
+    <!-- Config snippet below the form -->
+    <div class="config-panel">
+      <p class="config-panel-label">Embed Code</p>
+<pre><span class="cm">&lt;!-- 1. Add the container --&gt;</span>
+<span class="kw">&lt;div</span> id=<span class="str">"enquiry-form"</span><span class="kw">&gt;&lt;/div&gt;</span>
+
+<span class="cm">&lt;!-- 2. Load the widget script --&gt;</span>
+<span class="kw">&lt;script</span>
+  src=<span class="str">"https://your-domain.com/widget/enquiry-widget.min.js"</span>
+  data-api=<span class="str">"https://your-domain.com/api/enquiry"</span>
+  data-title=<span class="str">"Book Your Event"</span>
+  data-accent=<span class="str">"#C4652E"</span>
+  data-event-types=<span class="str">"Wedding,Corporate Event,Birthday Party,Private Dining,Other"</span>
+<span class="kw">&gt;&lt;/script&gt;</span>
+
+<span class="cm">// Or configure via JavaScript:</span>
+<span class="fn">EnquiryWidget</span>.<span class="fn">init</span>({
+  target: <span class="str">'#enquiry-form'</span>,
+  apiEndpoint: <span class="str">'https://your-domain.com/api/enquiry'</span>,
+  title: <span class="str">'Book Your Event'</span>,
+  accentColor: <span class="str">'#C4652E'</span>
+});</pre>
+    </div>
+  </div>
+
+  <!-- ── Feature Cards ────────────────────────────────────────────────────── -->
+  <div class="info-grid">
+    <div class="info-card">
+      <div class="info-card-icon" style="background:#FFF0E8;">✦</div>
+      <h3>AI-Personalised Replies</h3>
+      <p>Every submission triggers a warm, tailored confirmation email — not a generic auto-response.</p>
+    </div>
+    <div class="info-card">
+      <div class="info-card-icon" style="background:#EFF2ED;">⬡</div>
+      <h3>Owner Briefings</h3>
+      <p>You get an internal summary with key flags and suggested talking points for your follow-up.</p>
+    </div>
+    <div class="info-card">
+      <div class="info-card-icon" style="background:#E8E5E0;">◈</div>
+      <h3>Shadow DOM Isolated</h3>
+      <p>Styles never leak in or out. Drop it into WordPress, Squarespace, or any site without conflicts.</p>
+    </div>
+    <div class="info-card">
+      <div class="info-card-icon" style="background:#FFF0E8;">⊹</div>
+      <h3>Zero Dependencies</h3>
+      <p>One script tag is all you need on the frontend. No build tools, no framework, no CDN chain.</p>
+    </div>
+  </div>
+
+  <!-- ── Footer ───────────────────────────────────────────────────────────── -->
+  <footer>
+    <p>EnquiryWidget — self-hosted event enquiry platform</p>
+    <p><a href="../README.md">Documentation</a></p>
+  </footer>
+
+  <!-- ── Widget Init ───────────────────────────────────────────────────────── -->
+  <script src="../widget/dist/enquiry-widget.min.js"></script>
+  <script>
+    EnquiryWidget.init({
+      target: '#enquiry-form',
+      // Point this at your running server. Change to your deployed URL in production.
+      apiEndpoint: 'http://localhost:3001/api/enquiry',
+      accentColor: '#C4652E',
+      title: 'Book Your Event',
+      subtitle: 'Tell us about your event and we’ll be in touch within 24 hours.',
+      eventTypes: ['Wedding', 'Corporate Event', 'Birthday Party', 'Anniversary', 'Private Dining', 'Product Launch', 'Other'],
+      budgetRanges: ['Under £500', '£500–£1,000', '£1,000–£2,500', '£2,500–£5,000', '£5,000–£10,000', '£10,000+'],
+      referralSources: ['Google', 'Instagram', 'Facebook', 'Friend or Family', 'Previous Event', 'Other'],
+      successMessage: 'Thank you — we’ll be in touch!',
+      successSubMessage: 'Check your inbox. We’ve sent a confirmation with your enquiry details.',
+      showBranding: false
+    });
+  </script>
+
+</body>
+</html>
