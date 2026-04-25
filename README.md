@@ -4,7 +4,40 @@ A self-hosted, embeddable event booking and enquiry form for any website. Drop o
 
 ---
 
-## Quick Start — no configuration needed
+## The completely free stack
+
+Every part of this platform has a free option. Not "free trial" — genuinely free, no credit card.
+
+| Part | Free option | What you need |
+|---|---|---|
+| Server hosting | [Render](https://render.com) free tier | GitHub account |
+| AI replies | Smart Templates (built-in) | Nothing |
+| Better AI | [Groq](https://console.groq.com) free tier | Free account |
+| Email notifications | [Resend](https://resend.com) free tier (3,000/month) | Free account |
+| Dashboard | Built-in at `/dashboard` | Nothing |
+
+---
+
+## Deploy to Render (free, always-on hosting)
+
+This gets your server running in the cloud so it works 24/7 without your laptop.
+
+1. **Fork or push** this repo to your GitHub account
+2. Go to [render.com](https://render.com) → **New Web Service**
+3. Connect your GitHub repo
+4. Set these values:
+   - **Root Directory:** `server`
+   - **Build Command:** `npm install`
+   - **Start Command:** `node index.js`
+   - **Plan:** Free
+5. Click **Deploy** — Render will give you a URL like `https://enquiry-widget-xxxx.onrender.com`
+6. Open that URL — the setup wizard will guide you through the rest
+
+**Setting environment variables on Render:** Go to your service → **Environment** → add key/value pairs. The setup wizard's final step gives you a ready-to-paste list of all your settings as environment variables.
+
+---
+
+## Quick Start — run locally
 
 ```bash
 # 1. Clone and install
@@ -16,9 +49,9 @@ bash setup.sh
 cd server && npm start
 ```
 
-Then open **http://localhost:3001** — you'll be guided through a simple setup wizard in the browser. No editing config files.
+Then open **http://localhost:3001** — the setup wizard runs in the browser. No config files to edit.
 
-The form works immediately with zero configuration. The setup wizard lets you optionally add email notifications and upgrade to a local AI model.
+The form works immediately with zero configuration. The wizard lets you optionally add email notifications and upgrade to a better AI model.
 
 ---
 

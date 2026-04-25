@@ -459,66 +459,94 @@
       <div class="step" id="step-3">
         <p class="step-eyebrow">Step 3 of 4</p>
         <h1 class="step-title">Email notifications</h1>
-        <p class="step-desc">Get an email every time someone submits a form, and send them a confirmation. You can always set this up later — the dashboard works without it.</p>
+        <p class="step-desc">Completely optional — your dashboard shows all enquiries without email. Add it when you're ready.</p>
 
-        <div class="smtp-toggle-wrap">
-          <div class="smtp-toggle" id="smtp-toggle" onclick="toggleSmtp()">
-            <div class="toggle-track" id="smtp-track">
-              <div class="toggle-thumb"></div>
+        <div class="ai-options" style="margin-bottom:24px;">
+
+          <label class="ai-card selected" id="card-email-none">
+            <input type="radio" name="emailProvider" value="none" checked>
+            <div class="ai-card-header">
+              <span class="ai-card-title">Skip for now</span>
+              <span class="ai-badge badge-free">No setup</span>
             </div>
-            <span class="smtp-label">Enable email notifications</span>
-          </div>
+            <p class="ai-card-desc">View all enquiries in your dashboard. Add email later from Settings.</p>
+          </label>
+
+          <label class="ai-card" id="card-email-resend">
+            <input type="radio" name="emailProvider" value="resend">
+            <div class="ai-card-header">
+              <span class="ai-card-title">Resend</span>
+              <span class="ai-badge badge-free">Free · 3,000 emails/month</span>
+            </div>
+            <p class="ai-card-desc">The easiest free email option. Free account at <a href="https://resend.com" target="_blank" rel="noopener" style="color:var(--accent);">resend.com</a> — no credit card.</p>
+            <div class="ai-subfields" id="resend-subfields">
+              <div class="field">
+                <label>Resend API Key</label>
+                <input id="resendApiKey" type="password" placeholder="re_…">
+                <p class="field-hint">Found in your Resend dashboard under API Keys.</p>
+              </div>
+              <div class="field">
+                <label>Send From <span class="field-opt">optional</span></label>
+                <input id="resendFrom" type="text" placeholder="Your Business &lt;you@yourdomain.com&gt;">
+                <p class="field-hint">Leave blank to use Resend's shared address. Add your own domain for a professional look.</p>
+              </div>
+            </div>
+          </label>
+
+          <label class="ai-card" id="card-email-smtp">
+            <input type="radio" name="emailProvider" value="smtp">
+            <div class="ai-card-header">
+              <span class="ai-card-title">Gmail / SMTP</span>
+              <span class="ai-badge badge-free">Free</span>
+            </div>
+            <p class="ai-card-desc">Use any email account you already have. Gmail works great.</p>
+            <div class="ai-subfields" id="smtp-subfields">
+              <div class="field">
+                <label>Email Provider</label>
+                <select id="smtpPreset" onchange="applySmtpPreset()">
+                  <option value="">Choose a preset…</option>
+                  <option value="gmail">Gmail</option>
+                  <option value="outlook">Outlook / Hotmail</option>
+                  <option value="sendgrid">SendGrid</option>
+                  <option value="mailgun">Mailgun</option>
+                  <option value="custom">Custom SMTP</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>SMTP Server</label>
+                <input id="smtpHost" type="text" placeholder="smtp.gmail.com">
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label>Port</label>
+                  <input id="smtpPort" type="number" value="587" placeholder="587">
+                </div>
+                <div class="field">
+                  <label>Security</label>
+                  <select id="smtpSecure">
+                    <option value="false">TLS (port 587)</option>
+                    <option value="true">SSL (port 465)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label>Email / Username</label>
+                <input id="smtpUser" type="email" placeholder="your@gmail.com" autocomplete="username">
+              </div>
+              <div class="field">
+                <label>Password or App Password</label>
+                <input id="smtpPass" type="password" placeholder="••••••••••••" autocomplete="current-password">
+                <p class="field-hint" id="smtp-hint">For Gmail: use an <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener" style="color:var(--accent);">App Password</a> (requires 2-step verification).</p>
+              </div>
+            </div>
+          </label>
+
         </div>
 
-        <div class="smtp-fields" id="smtp-fields">
-          <div class="field">
-            <label>Email Provider</label>
-            <select id="smtpPreset" onchange="applySmtpPreset()">
-              <option value="">Choose a preset…</option>
-              <option value="gmail">Gmail</option>
-              <option value="outlook">Outlook / Hotmail</option>
-              <option value="sendgrid">SendGrid (free tier)</option>
-              <option value="mailgun">Mailgun</option>
-              <option value="custom">Custom SMTP</option>
-            </select>
-            <p class="field-hint">Not sure which to pick? Gmail is the easiest if you have a Google account.</p>
-          </div>
-
-          <div class="field">
-            <label>SMTP Server</label>
-            <input id="smtpHost" type="text" placeholder="smtp.gmail.com">
-          </div>
-
-          <div class="field-row">
-            <div class="field">
-              <label>Port</label>
-              <input id="smtpPort" type="number" value="587" placeholder="587">
-            </div>
-            <div class="field">
-              <label>Security</label>
-              <select id="smtpSecure">
-                <option value="false">TLS (port 587)</option>
-                <option value="true">SSL (port 465)</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="field">
-            <label>Email Username</label>
-            <input id="smtpUser" type="email" placeholder="your@gmail.com" autocomplete="username">
-          </div>
-
-          <div class="field">
-            <label>Password or App Password</label>
-            <input id="smtpPass" type="password" placeholder="••••••••••••" autocomplete="current-password">
-            <p class="field-hint" id="smtp-hint">For Gmail: use an App Password — <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener" style="color:var(--accent);">create one here</a> (requires 2-step verification).</p>
-          </div>
-
-          <div class="field">
-            <label>Dashboard PIN <span class="field-opt">optional</span></label>
-            <input id="dashboardPin" type="password" placeholder="e.g. 1234" maxlength="20">
-            <p class="field-hint">If set, this PIN protects your submissions dashboard.</p>
-          </div>
+        <div class="field">
+          <label>Dashboard PIN <span class="field-opt">optional</span></label>
+          <input id="dashboardPin" type="password" placeholder="e.g. 1234" maxlength="20">
+          <p class="field-hint">If set, a PIN is required to view your submissions dashboard.</p>
         </div>
 
         <div class="global-err" id="global-err"></div>
@@ -537,16 +565,27 @@
           </svg>
         </div>
         <h1 class="step-title">You're all set!</h1>
-        <p class="step-desc">Your enquiry form is ready. Copy the code below and paste it into any page on your website.</p>
+        <p class="step-desc">Your enquiry form is ready. Copy the snippet below and paste it into any page on your website.</p>
 
         <div class="embed-box" id="embed-box">
           <button class="copy-btn" onclick="copyEmbed()">Copy</button>
           <pre id="embed-code"></pre>
         </div>
 
-        <p style="font-size:13px;color:var(--muted);line-height:1.6;">
-          Replace <code style="background:#E8E5E0;padding:1px 5px;font-size:11px;">https://your-domain.com</code> with the address of your server. If you're testing locally, use <code style="background:#E8E5E0;padding:1px 5px;font-size:11px;">http://localhost:3001</code>.
-        </p>
+        <!-- Deploy to Render panel -->
+        <div style="margin-top:32px;border-top:1px solid var(--border);padding-top:28px;">
+          <p style="font-size:11px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;">Deploy for free on Render</p>
+          <p style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:16px;">
+            Host this server on <a href="https://render.com" target="_blank" rel="noopener" style="color:var(--accent);">Render's free tier</a> so it runs 24/7 without your laptop. Paste these environment variables into your Render service dashboard.
+          </p>
+          <div class="embed-box" style="margin:0;">
+            <button class="copy-btn" onclick="copyEnvVars()">Copy</button>
+            <pre id="env-vars-code" style="white-space:pre-wrap;word-break:break-all;"></pre>
+          </div>
+          <p style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.5;">
+            On Render: New Web Service → connect your repo → Root Directory: <code style="background:#E8E5E0;padding:1px 4px;">server</code> → Build: <code style="background:#E8E5E0;padding:1px 4px;">npm install</code> → Start: <code style="background:#E8E5E0;padding:1px 4px;">node index.js</code> → paste the variables above → Deploy.
+          </p>
+        </div>
 
         <div class="done-links">
           <a class="done-link primary" href="/dashboard">View Your Dashboard →</a>
@@ -560,24 +599,30 @@
 
   <script>
     var currentStep = 1;
-    var smtpEnabled = false;
+    var lastPayload  = {};
 
     var SMTP_PRESETS = {
-      gmail:     { host: 'smtp.gmail.com',         port: 587, secure: false, hint: 'For Gmail: use an App Password — <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener" style="color:var(--accent);">create one here</a> (requires 2-step verification).' },
-      outlook:   { host: 'smtp-mail.outlook.com',  port: 587, secure: false, hint: 'Use your normal Outlook password. If it fails, create an App Password in your Microsoft account security settings.' },
-      sendgrid:  { host: 'smtp.sendgrid.net',      port: 587, secure: false, hint: 'Username is <strong>apikey</strong>. Password is your SendGrid API key with Mail Send permission.' },
-      mailgun:   { host: 'smtp.mailgun.org',        port: 587, secure: false, hint: 'Use your Mailgun SMTP credentials from Sending → Domain Settings.' },
-      custom:    { host: '',                        port: 587, secure: false, hint: 'Enter your SMTP server details manually.' },
+      gmail:     { host: 'smtp.gmail.com',         port: 587, secure: false },
+      outlook:   { host: 'smtp-mail.outlook.com',  port: 587, secure: false },
+      sendgrid:  { host: 'smtp.sendgrid.net',      port: 587, secure: false },
+      mailgun:   { host: 'smtp.mailgun.org',        port: 587, secure: false },
+      custom:    { host: '',                        port: 587, secure: false },
     };
 
-    // ── AI card selection ──────────────────────────────────────────────────────
-    document.querySelectorAll('input[name="aiProvider"]').forEach(function(radio) {
+    // ── Generic radio card handler (AI + email provider cards) ────────────────
+    document.querySelectorAll('input[type="radio"]').forEach(function(radio) {
       radio.addEventListener('change', function() {
-        document.querySelectorAll('.ai-card').forEach(function(c) { c.classList.remove('selected'); });
+        var group = radio.name;
+        document.querySelectorAll('input[name="' + group + '"]').forEach(function(r) {
+          r.closest('.ai-card').classList.remove('selected');
+        });
         radio.closest('.ai-card').classList.add('selected');
 
-        // Show sub-fields for the selected provider
-        document.querySelectorAll('.ai-subfields').forEach(function(sf) { sf.classList.remove('show'); });
+        // Show sub-fields for this card, hide others in same group
+        document.querySelectorAll('input[name="' + group + '"]').forEach(function(r) {
+          var sf = document.getElementById(r.value + '-subfields');
+          if (sf) sf.classList.remove('show');
+        });
         var subfields = document.getElementById(radio.value + '-subfields');
         if (subfields) subfields.classList.add('show');
       });
@@ -672,24 +717,30 @@
 
     // ── Save and finish ────────────────────────────────────────────────────────
     function saveAndFinish() {
-      var btn = document.getElementById('save-btn');
+      var btn       = document.getElementById('save-btn');
       var errBanner = document.getElementById('global-err');
       errBanner.classList.remove('show');
 
-      var selectedProvider = document.querySelector('input[name="aiProvider"]:checked').value;
+      var aiProvider    = document.querySelector('input[name="aiProvider"]:checked').value;
+      var emailProvider = document.querySelector('input[name="emailProvider"]:checked').value;
 
       var payload = {
         businessName:    document.getElementById('businessName').value.trim(),
         businessEmail:   document.getElementById('businessEmail').value.trim(),
         businessPhone:   document.getElementById('businessPhone').value.trim(),
         businessWebsite: document.getElementById('businessWebsite').value.trim(),
-        aiProvider:      selectedProvider,
-        aiModel:         selectedProvider === 'ollama' ? (document.getElementById('ollamaModel').value.trim() || '') : '',
-        aiApiKey:        selectedProvider === 'groq'   ? (document.getElementById('groqApiKey').value.trim()  || '') : '',
+        aiProvider:      aiProvider,
+        aiModel:         aiProvider === 'ollama' ? (document.getElementById('ollamaModel').value.trim() || '') : '',
+        aiApiKey:        aiProvider === 'groq'   ? (document.getElementById('groqApiKey').value.trim()  || '') : '',
+        emailProvider:   emailProvider,
         dashboardPin:    document.getElementById('dashboardPin').value.trim(),
       };
 
-      if (smtpEnabled) {
+      if (emailProvider === 'resend') {
+        payload.resendApiKey = document.getElementById('resendApiKey').value.trim();
+        payload.resendFrom   = document.getElementById('resendFrom').value.trim();
+      }
+      if (emailProvider === 'smtp') {
         payload.smtpHost   = document.getElementById('smtpHost').value.trim();
         payload.smtpPort   = parseInt(document.getElementById('smtpPort').value, 10) || 587;
         payload.smtpSecure = document.getElementById('smtpSecure').value === 'true';
@@ -697,7 +748,9 @@
         payload.smtpPass   = document.getElementById('smtpPass').value;
       }
 
-      btn.disabled = true;
+      lastPayload = payload;
+
+      btn.disabled    = true;
       btn.textContent = 'Saving…';
 
       fetch('/api/setup', {
@@ -708,35 +761,73 @@
         .then(function(r) { return r.json(); })
         .then(function(data) {
           if (!data.success) throw new Error('Server error');
-          buildEmbedCode(payload.businessName);
+          buildDoneStep(payload);
           goTo(4);
         })
-        .catch(function(e) {
+        .catch(function() {
           errBanner.textContent = 'Something went wrong — please try again.';
           errBanner.classList.add('show');
-          btn.disabled = false;
+          btn.disabled    = false;
           btn.textContent = 'Save & Finish';
         });
     }
 
-    function buildEmbedCode(businessName) {
+    function buildDoneStep(p) {
       var origin = window.location.origin;
-      var code =
+
+      // Embed snippet
+      var embedCode =
         '<div id="enquiry-form"></div>\n\n' +
         '<script\n' +
         '  src="' + origin + '/widget/enquiry-widget.min.js"\n' +
         '  data-api="' + origin + '/api/enquiry"\n' +
         '  data-title="Book Your Event"\n' +
         '></scr' + 'ipt>';
-      document.getElementById('embed-code').textContent = code;
+      document.getElementById('embed-code').textContent = embedCode;
+
+      // Render env vars
+      var vars = [
+        'BUSINESS_NAME='    + (p.businessName    || ''),
+        'BUSINESS_EMAIL='   + (p.businessEmail   || ''),
+        'BUSINESS_PHONE='   + (p.businessPhone   || ''),
+        'BUSINESS_WEBSITE=' + (p.businessWebsite || ''),
+        'AI_PROVIDER='      + (p.aiProvider      || 'smart-template'),
+      ];
+      if (p.aiApiKey)    vars.push('AI_API_KEY=' + p.aiApiKey);
+      if (p.aiModel)     vars.push('AI_MODEL='   + p.aiModel);
+
+      vars.push('EMAIL_PROVIDER=' + (p.emailProvider || 'none'));
+      if (p.emailProvider === 'resend') {
+        if (p.resendApiKey) vars.push('RESEND_API_KEY=' + p.resendApiKey);
+        if (p.resendFrom)   vars.push('RESEND_FROM='   + p.resendFrom);
+      }
+      if (p.emailProvider === 'smtp') {
+        if (p.smtpHost) vars.push('SMTP_HOST='   + p.smtpHost);
+        if (p.smtpPort) vars.push('SMTP_PORT='   + p.smtpPort);
+        vars.push('SMTP_SECURE=' + (p.smtpSecure || 'false'));
+        if (p.smtpUser) vars.push('SMTP_USER='   + p.smtpUser);
+        if (p.smtpPass) vars.push('SMTP_PASS='   + p.smtpPass);
+      }
+      if (p.dashboardPin) vars.push('DASHBOARD_PIN=' + p.dashboardPin);
+      vars.push('CORS_ORIGINS=*');
+
+      document.getElementById('env-vars-code').textContent = vars.join('\n');
     }
 
     function copyEmbed() {
-      var text = document.getElementById('embed-code').textContent;
+      copyText('embed-code', event.target);
+    }
+
+    function copyEnvVars() {
+      copyText('env-vars-code', event.target);
+    }
+
+    function copyText(elId, btn) {
+      var text = document.getElementById(elId).textContent;
       navigator.clipboard.writeText(text).then(function() {
-        var btn = document.querySelector('.copy-btn');
+        var orig = btn.textContent;
         btn.textContent = 'Copied!';
-        setTimeout(function() { btn.textContent = 'Copy'; }, 2000);
+        setTimeout(function() { btn.textContent = orig; }, 2000);
       });
     }
 

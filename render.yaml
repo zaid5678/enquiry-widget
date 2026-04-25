@@ -1,0 +1,64 @@
+services:
+  - type: web
+    name: enquiry-widget
+    runtime: node
+    rootDir: server
+    buildCommand: npm install
+    startCommand: node index.js
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+
+      # ── Your Business ──────────────────────────────────────
+      - key: BUSINESS_NAME
+        sync: false   # set this in the Render dashboard
+      - key: BUSINESS_EMAIL
+        sync: false
+      - key: BUSINESS_PHONE
+        sync: false
+      - key: BUSINESS_WEBSITE
+        sync: false
+
+      # ── AI (pick one) ──────────────────────────────────────
+      # Free option A: no key needed — smart templates
+      - key: AI_PROVIDER
+        value: smart-template
+      # Free option B: Groq (free account at console.groq.com)
+      # Change AI_PROVIDER to "groq" and set AI_API_KEY below
+      - key: AI_API_KEY
+        sync: false
+
+      # ── Email (optional) ───────────────────────────────────
+      # Free option: Resend (free account at resend.com)
+      # Set EMAIL_PROVIDER=resend and RESEND_API_KEY below
+      - key: EMAIL_PROVIDER
+        value: none    # none | resend | smtp
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM
+        sync: false    # e.g. "Your Business <you@yourdomain.com>"
+
+      # SMTP fallback (Gmail etc.)
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: 587
+      - key: SMTP_SECURE
+        value: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+
+      # ── Dashboard ──────────────────────────────────────────
+      - key: DASHBOARD_PIN
+        sync: false    # optional PIN to protect /dashboard
+
+      # ── CORS ──────────────────────────────────────────────
+      # Add your website URL here, e.g. https://yourbusiness.com
+      - key: CORS_ORIGINS
+        value: "*"

@@ -11,11 +11,38 @@ function fill(template, tokens) {
   return template.replace(/\{\{(\w+)\}\}/g, (_, key) => key in tokens ? String(tokens[key]) : '');
 }
 
-function isSmtpConfigured() {
+// ── Provider detection ─────────────────────────────────────────────────────────
+function getEmailProvider() {
   const c = getConfig();
-  return !!(c.smtpHost && c.smtpUser && c.smtpPass);
+  const p = (c.emailProvider || process.env.EMAIL_PROVIDER || '').toLowerCase();
+  if (p === 'resend' || (c.resendApiKey || process.env.RESEND_API_KEY)) return 'resend';
+  if (p === 'smtp' || (c.smtpHost && c.smtpUser && c.smtpPass)) return 'smtp';
+  return 'none';
 }
 
+function isEmailConfigured() {
+  return getEmailProvider() !== 'none';
+}
+
+// ── Resend (free tier — resend.com) ────────────────────────────────────────────
+async function sendViaResend(to, from, replyTo, subject, html) {
+  const c   = getConfig();
+  const key = c.resendApiKey || process.env.RESEND_API_KEY;
+  if (!key) throw new Error('RESEND_API_KEY not set');
+
+  const res = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ from, to, reply_to: replyTo, subject, html }),
+  });
+
+  if (!res.ok) {
+    const txt = await res.text().catch(() => '');
+    throw new Error(`Resend API ${res.status}: ${txt.slice(0, 200)}`);
+  }
+}
+
+// ── SMTP (Nodemailer) ──────────────────────────────────────────────────────────
 function getTransporter() {
   const c = getConfig();
   return nodemailer.createTransport({
@@ -24,6 +51,24 @@ function getTransporter() {
     secure: c.smtpSecure || false,
     auth: { user: c.smtpUser, pass: c.smtpPass },
   });
+}
+
+// ── Unified send ───────────────────────────────────────────────────────────────
+async function sendEmail({ to, from, replyTo, subject, html }) {
+  const provider = getEmailProvider();
+
+  if (provider === 'none') {
+    logEmailToConsole(to, subject, html);
+    return;
+  }
+
+  if (provider === 'resend') {
+    await sendViaResend(to, from, replyTo, subject, html);
+    return;
+  }
+
+  // SMTP
+  await getTransporter().sendMail({ from, to, replyTo, subject, html });
 }
 
 function paragraphsToHtml(text) {
@@ -108,10 +153,9 @@ function buildOwnerDetailRows(s) {
   return rows.join('');
 }
 
-// Log email to console when SMTP is not configured
 function logEmailToConsole(to, subject, body) {
   console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-  console.log(`📧 EMAIL (SMTP not configured — not sent)`);
+  console.log('📧 EMAIL (no provider configured — not sent)');
   console.log(`   To:      ${to}`);
   console.log(`   Subject: ${subject}`);
   console.log('───────────────────────────────────────────');
@@ -120,41 +164,41 @@ function logEmailToConsole(to, subject, body) {
 }
 
 async function sendClientEmail(submission, aiClientReply) {
-  const config = getConfig();
+  const config       = getConfig();
   const businessName = config.businessName || 'Us';
-  const subject = `We've received your enquiry — ${businessName}`;
-  const messageHtml = aiClientReply ? paragraphsToHtml(aiClientReply) : paragraphsToHtml(
-    `Thank you for reaching out! We've received your enquiry about your ${submission.eventType || 'event'} and will be in touch within 24 hours (Monday to Friday).`
+  const subject      = `We've received your enquiry — ${businessName}`;
+  const messageHtml  = paragraphsToHtml(
+    aiClientReply ||
+    `Thank you for reaching out! We've received your enquiry and will be in touch within 24 hours (Monday to Friday).`
   );
 
   let html = loadTemplate('client-email.html')
     .replace(/\{\{#if \w+\}\}[\s\S]*?\{\{\/if\}\}/g, block => {
-      const key = (block.match(/\{\{#if (\w+)\}\}/) || [])[1];
+      const key    = (block.match(/\{\{#if (\w+)\}\}/) || [])[1];
       if (!key) return '';
-      const envKey = key.toLowerCase().replace('business_', '');
-      const val = config[`business${envKey.charAt(0).toUpperCase() + envKey.slice(1)}`];
-      return val ? block.replace(/\{\{#if \w+\}\}/, '').replace(/\{\{\/if\}\}/, '') : '';
+      const cfgKey = `business${key.toLowerCase().replace('business_', '').replace(/^\w/, c => c.toUpperCase())}`;
+      return config[cfgKey]
+        ? block.replace(/\{\{#if \w+\}\}/, '').replace(/\{\{\/if\}\}/, '')
+        : '';
     });
 
   html = fill(html, {
-    SUBJECT: subject,
-    BUSINESS_NAME: businessName,
-    NAME: submission.name,
-    AI_MESSAGE: messageHtml,
-    DETAIL_ROWS: buildClientDetailRows(submission),
-    BUSINESS_PHONE: config.businessPhone || '',
-    BUSINESS_EMAIL: config.businessEmail || '',
+    SUBJECT:          subject,
+    BUSINESS_NAME:    businessName,
+    NAME:             submission.name || 'there',
+    AI_MESSAGE:       messageHtml,
+    DETAIL_ROWS:      buildClientDetailRows(submission),
+    BUSINESS_PHONE:   config.businessPhone   || '',
+    BUSINESS_EMAIL:   config.businessEmail   || '',
     BUSINESS_WEBSITE: config.businessWebsite || '',
   });
 
-  if (!isSmtpConfigured()) {
-    logEmailToConsole(submission.email, subject, html);
-    return;
-  }
+  const fromAddress = config.resendFrom ||
+    `"${businessName}" <${config.smtpUser || config.businessEmail || 'noreply@example.com'}>`;
 
-  await getTransporter().sendMail({
-    from: `"${businessName}" <${config.smtpUser}>`,
-    to: submission.email,
+  await sendEmail({
+    to:      submission.email,
+    from:    fromAddress,
     replyTo: config.businessEmail || config.smtpUser,
     subject,
     html,
@@ -162,37 +206,36 @@ async function sendClientEmail(submission, aiClientReply) {
 }
 
 async function sendOwnerEmail(submission, aiOwnerBriefing) {
-  const config = getConfig();
+  const config       = getConfig();
   const businessName = config.businessName || 'Your Business';
   const ownerEmail   = config.businessEmail || config.smtpUser;
-  if (!ownerEmail) return; // nowhere to send it
+  if (!ownerEmail) { console.log('[email] No owner email set — skipping owner notification'); return; }
 
-  const subject = `New Enquiry: ${submission.eventType || 'Event'} — ${submission.name}`;
-  const fallbackBriefing = `New enquiry from ${submission.name}.\nDate: ${submission.preferredDate || 'TBD'} | Guests: ${submission.guestCount || '?'} | Budget: ${submission.budgetRange || '?'}`;
+  const subject         = `New Enquiry: ${submission.eventType || 'Form'} — ${submission.name || 'Unknown'}`;
+  const fallbackBriefing = `New submission received.\n` +
+    Object.entries(submission).filter(([k, v]) => !k.startsWith('_') && v).map(([k, v]) => `${k}: ${v}`).join('\n');
 
   const html = fill(loadTemplate('owner-email.html'), {
     EVENT_TYPE:     submission.eventType || 'Enquiry',
-    NAME:           submission.name,
+    NAME:           submission.name      || 'Unknown',
     RECEIVED_AT:    new Date().toLocaleString('en-GB', { dateStyle: 'full', timeStyle: 'short' }),
     DETAIL_ROWS:    buildOwnerDetailRows(submission),
     AI_BRIEFING:    aiOwnerBriefing || fallbackBriefing,
-    ENQUIRER_EMAIL: submission.email,
+    ENQUIRER_EMAIL: submission.email || '',
     BUSINESS_EMAIL: ownerEmail,
     BUSINESS_NAME:  businessName,
   });
 
-  if (!isSmtpConfigured()) {
-    logEmailToConsole(ownerEmail, subject, html);
-    return;
-  }
+  const fromAddress = config.resendFrom ||
+    `"${businessName} Enquiries" <${config.smtpUser || config.businessEmail || 'noreply@example.com'}>`;
 
-  await getTransporter().sendMail({
-    from: `"${businessName} Enquiries" <${config.smtpUser}>`,
-    to: ownerEmail,
-    replyTo: submission.email,
+  await sendEmail({
+    to:      ownerEmail,
+    from:    fromAddress,
+    replyTo: submission.email || ownerEmail,
     subject,
     html,
   });
 }
 
-module.exports = { sendClientEmail, sendOwnerEmail, isSmtpConfigured };
+module.exports = { sendClientEmail, sendOwnerEmail, isEmailConfigured };
