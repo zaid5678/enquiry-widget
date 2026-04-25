@@ -1,18 +1,10 @@
-// AI service — provider-agnostic with a zero-config smart-template default.
-//
-// Providers (set AI_PROVIDER in config or .env):
-//   smart-template  — default, zero config, no API key, works immediately
-//   ollama          — local AI, completely free and offline (https://ollama.com)
-//   groq            — free cloud AI, generous free tier (https://console.groq.com)
-//   openai          — paid
-//   anthropic       — paid
-//
-// Uses Node 18+ built-in fetch — no SDK dependency needed.
+// AI service — provider-agnostic, handles both structured widget submissions
+// and generic bridge submissions (any form, any field names).
 
 const { getConfig } = require('../config');
 const { generateClientReply, generateOwnerBriefing } = require('./templates');
 
-// ── OpenAI-compatible (Groq, Ollama, OpenAI, etc.) ────────────────────────────
+// ── OpenAI-compatible ──────────────────────────────────────────────────────────
 async function callOpenAICompatible(baseUrl, model, apiKey, prompt) {
   const headers = { 'Content-Type': 'application/json' };
   if (apiKey) headers['Authorization'] = `Bearer ${apiKey}`;
@@ -37,7 +29,7 @@ async function callOpenAICompatible(baseUrl, model, apiKey, prompt) {
   return data.choices?.[0]?.message?.content || '';
 }
 
-// ── Anthropic (direct API, no SDK) ────────────────────────────────────────────
+// ── Anthropic ──────────────────────────────────────────────────────────────────
 async function callAnthropic(model, apiKey, prompt) {
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
@@ -63,38 +55,47 @@ async function callAnthropic(model, apiKey, prompt) {
 }
 
 // ── Prompt builder ─────────────────────────────────────────────────────────────
-function buildPrompt(submission) {
+function buildPrompt(fields, meta) {
   const config = getConfig();
   const businessName = config.businessName || 'our team';
-  const { name, email, phone, eventType, preferredDate, guestCount, budgetRange, message, referralSource } = submission;
+  const { email, name, structured } = meta || {};
 
-  const details = [
-    `Name: ${name}`,
-    `Email: ${email}`,
-    phone         ? `Phone: ${phone}`                    : null,
-    eventType     ? `Event Type: ${eventType}`           : null,
-    preferredDate ? `Preferred Date: ${preferredDate}`   : 'Preferred Date: Not specified',
-    guestCount    ? `Guests: ${guestCount}`              : null,
-    budgetRange   ? `Budget: ${budgetRange}`             : null,
-    `Message: ${message}`,
-    referralSource ? `Referral: ${referralSource}`       : null,
-  ].filter(Boolean).join('\n');
+  // Format fields for the prompt — skip internal keys and empty values
+  const fieldLines = Object.entries(fields)
+    .filter(([k, v]) => !k.startsWith('_') && v && String(v).trim())
+    .map(([k, v]) => `  ${k}: ${v}`)
+    .join('\n');
 
-  return `You are helping "${businessName}", an event coordination business, respond to an enquiry.
+  const context = structured
+    ? `This is an event booking / enquiry form.`
+    : `This could be any kind of form — the AI should infer the purpose from the field names and values.`;
 
-${details}
+  return `You are helping "${businessName}" respond to a web form submission. ${context}
+
+All submitted fields:
+${fieldLines}
+
+The person's email address is: ${email || 'unknown'}
+${name ? `Their name appears to be: ${name}` : ''}
 
 Produce two outputs inside XML tags:
 
 <client_reply>
-A warm, personalised confirmation email body to ${name}. Reference their specific details naturally.
-Ask 2 relevant clarifying questions based on what they shared. Mention 24-hour response time.
-Tone: human, warm, professional. No subject line, salutation, or sign-off — template adds those.
-3-4 short paragraphs only.
+A warm, personalised email reply body confirming their submission was received.
+- Infer what this form is about from the field names and values, and write accordingly.
+- Reference their specific details naturally — don't just list them back.
+- Ask 1-2 genuinely relevant follow-up questions based on what they shared.
+- Mention someone will be in touch within 24 hours.
+- Tone: human, warm, professional. No subject line, salutation, or sign-off.
+- 3-4 short paragraphs.
 </client_reply>
 
 <owner_briefing>
-Internal briefing for the business owner. Sections: Summary, Flags (tight timeline, missing info, budget concerns), Talking Points (2-3 questions for the follow-up call). Be direct.
+Internal briefing for the business owner.
+- Summary: 1-2 sentences on what this person wants.
+- Flags: anything notable (urgency, missing info, unusual requests).
+- Talking Points: 2-3 questions for the follow-up call.
+Be direct — this is an internal note.
 </owner_briefing>`;
 }
 
@@ -106,21 +107,22 @@ function parseXML(text) {
 }
 
 // ── Main export ────────────────────────────────────────────────────────────────
-async function generateEnquiryContent(submission) {
-  const config = getConfig();
+// fields: the full field map (any shape)
+// meta:   { email, name, structured } — detected by the route
+async function generateEnquiryContent(fields, meta) {
+  const config   = getConfig();
   const provider = (config.aiProvider || 'smart-template').toLowerCase();
 
-  // Zero-config path — smart templates, no network call
   if (provider === 'smart-template' || provider === 'none') {
     return {
-      clientReply:   generateClientReply(submission),
-      ownerBriefing: generateOwnerBriefing(submission),
+      clientReply:   generateClientReply(fields, meta),
+      ownerBriefing: generateOwnerBriefing(fields, meta),
       source: 'template',
     };
   }
 
-  const apiKey  = config.aiApiKey  || null;
-  const prompt  = buildPrompt(submission);
+  const apiKey = config.aiApiKey || null;
+  const prompt = buildPrompt(fields, meta);
   let text;
 
   if (provider === 'ollama') {
@@ -145,11 +147,10 @@ async function generateEnquiryContent(submission) {
     text = await callAnthropic(model, apiKey, prompt);
 
   } else {
-    // Unknown provider — fall back to templates instead of erroring
     console.warn(`[ai] Unknown provider "${provider}", using smart templates`);
     return {
-      clientReply:   generateClientReply(submission),
-      ownerBriefing: generateOwnerBriefing(submission),
+      clientReply:   generateClientReply(fields, meta),
+      ownerBriefing: generateOwnerBriefing(fields, meta),
       source: 'template',
     };
   }
@@ -157,14 +158,15 @@ async function generateEnquiryContent(submission) {
   return { ...parseXML(text), source: provider };
 }
 
-// Check if Ollama is reachable — used by the setup wizard
+// Check Ollama availability — used by setup wizard
 async function checkOllama(baseUrl) {
   try {
-    const res = await fetch(`${baseUrl || 'http://localhost:11434'}/api/tags`, { signal: AbortSignal.timeout(3000) });
+    const res = await fetch(`${baseUrl || 'http://localhost:11434'}/api/tags`, {
+      signal: AbortSignal.timeout(3000),
+    });
     if (!res.ok) return { running: false };
     const data = await res.json();
-    const models = (data.models || []).map(m => m.name);
-    return { running: true, models };
+    return { running: true, models: (data.models || []).map(m => m.name) };
   } catch (e) {
     return { running: false };
   }

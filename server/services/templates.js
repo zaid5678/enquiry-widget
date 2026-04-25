@@ -128,82 +128,130 @@ function daysUntil(dateStr) {
   } catch (e) { return null; }
 }
 
-function generateClientReply(submission) {
-  const { name, eventType, preferredDate, guestCount, budgetRange, message } = submission;
-  const first = firstName(name);
-  const config = getConfig();
-  const businessName = config.businessName || 'our team';
-  const profile = getProfile(eventType);
+// ── Helpers to pull well-known fields from an arbitrary map ───────────────────
+const DATE_KEY    = /date|when|datetime/i;
+const GUEST_KEY   = /guest|attendee|people|number|count|how.?many/i;
+const BUDGET_KEY  = /budget|price|cost|spend/i;
+const MESSAGE_KEY = /message|description|details|notes|enquiry|inquiry|comment|request|tell.?us/i;
+const TYPE_KEY    = /type|event|service|occasion|category/i;
 
-  // Vary the opening based on a hash of the name (consistent but not all the same)
-  const opening = pick(profile.openings, (name || '').length);
-
-  // Build a detail sentence referencing what they submitted
-  const detailBits = [];
-  if (eventType) detailBits.push(`a ${eventType.toLowerCase()}`);
-  if (preferredDate) detailBits.push(`on ${formatDate(preferredDate)}`);
-  if (guestCount) detailBits.push(`for ${guestCount} guests`);
-  if (budgetRange) detailBits.push(`with a budget of ${budgetRange}`);
-
-  const detailSentence = detailBits.length > 0
-    ? `We've noted all your details — ${detailBits.join(', ')} — and your message gives us a really solid starting point.`
-    : `We've received your message and it gives us a great starting point.`;
-
-  // Pick 2 follow-up questions, prioritising missing info
-  const questions = [...profile.questions];
-  if (!preferredDate) questions.unshift("Do you have a date in mind yet, or are you still deciding? Knowing this helps us check availability and start planning properly.");
-  if (!guestCount) questions.push("Do you have a rough idea of guest numbers? Even a ballpark helps us with initial planning.");
-  const [q1, q2] = questions;
-
-  const paragraphs = [
-    `${opening} We're really glad you got in touch.`,
-
-    `${detailSentence} Someone from ${businessName} will be in touch within 24 hours (Monday to Friday) to go through everything properly.`,
-
-    `In the meantime, a couple of things that would help us prepare: ${q1.replace(/\?$/, '')}? Also — ${q2.charAt(0).toLowerCase() + q2.slice(1)}`,
-
-    `No need to reply right away — we'll cover it all when we speak. Looking forward to connecting with you soon.`,
-  ];
-
-  return paragraphs.join('\n\n');
+function findField(fields, pattern) {
+  for (const [k, v] of Object.entries(fields)) {
+    if (pattern.test(k) && v) return v;
+  }
+  return null;
 }
 
-function generateOwnerBriefing(submission) {
-  const { name, eventType, preferredDate, guestCount, budgetRange, message } = submission;
-  const profile = getProfile(eventType);
-  const days = daysUntil(preferredDate);
-  const lines = [];
+function summariseFields(fields) {
+  // Returns a human-readable sentence listing notable submitted values
+  const skip = /^_|email|e[-_]?mail|name|fullname|firstname/i;
+  const bits = Object.entries(fields)
+    .filter(([k, v]) => !skip.test(k) && v && String(v).trim().length > 1)
+    .slice(0, 5)
+    .map(([k, v]) => `${k.replace(/[-_]/g, ' ')}: ${v}`);
+  return bits.join(' · ');
+}
 
-  // Summary
+// ── Exported functions — accept (fields, meta) ─────────────────────────────────
+// fields: full field map (any shape)
+// meta:   { name, email, structured }
+
+function generateClientReply(fields, meta) {
+  meta = meta || {};
+  const config       = getConfig();
+  const businessName = config.businessName || 'our team';
+
+  // Try to pull known event-specific fields, falling back to generic detection
+  const name         = meta.name || findField(fields, /^(name|full.?name|your.?name)$/i) || 'there';
+  const eventType    = fields.eventType    || findField(fields, TYPE_KEY);
+  const preferredDate = fields.preferredDate || findField(fields, DATE_KEY);
+  const guestCount   = fields.guestCount   || findField(fields, GUEST_KEY);
+  const budgetRange  = fields.budgetRange  || findField(fields, BUDGET_KEY);
+
+  const profile = getProfile(eventType);
+  const opening = pick(profile.openings, (name || '').length);
+
+  // Build detail reference sentence
+  const detailBits = [];
+  if (eventType)    detailBits.push(`a ${eventType.toLowerCase()}`);
+  if (preferredDate) detailBits.push(`on ${formatDate(preferredDate)}`);
+  if (guestCount)   detailBits.push(`for ${guestCount} guests`);
+  if (budgetRange)  detailBits.push(`with a budget of ${budgetRange}`);
+
+  // For fully generic forms, build a summary from all fields
+  if (detailBits.length === 0) {
+    const summary = summariseFields(fields);
+    if (summary) detailBits.push(summary);
+  }
+
+  const detailSentence = detailBits.length > 0
+    ? `We've noted everything you've shared — ${detailBits.join(', ')} — and it gives us a really solid starting point.`
+    : `We've received everything you've shared and it gives us a great starting point.`;
+
+  const questions = [...profile.questions];
+  if (!preferredDate) questions.unshift("Do you have a date in mind, or are you still deciding? Even a rough timeframe helps us plan.");
+  if (!guestCount)    questions.push("Do you have a rough idea of numbers? Even a ballpark helps.");
+  const [q1, q2] = questions;
+
+  return [
+    `${opening} We're really glad you got in touch.`,
+    `${detailSentence} Someone from ${businessName} will be in touch within 24 hours (Monday to Friday).`,
+    `In the meantime, a couple of things that would help us prepare: ${q1.replace(/\?$/, '')}? Also — ${q2.charAt(0).toLowerCase() + q2.slice(1)}`,
+    `No need to reply right away — we'll cover everything when we speak. Looking forward to connecting with you soon.`,
+  ].join('\n\n');
+}
+
+function generateOwnerBriefing(fields, meta) {
+  meta = meta || {};
+  const name         = meta.name || findField(fields, /^(name|full.?name)$/i) || 'Unknown';
+  const eventType    = fields.eventType    || findField(fields, TYPE_KEY);
+  const preferredDate = fields.preferredDate || findField(fields, DATE_KEY);
+  const guestCount   = fields.guestCount   || findField(fields, GUEST_KEY);
+  const budgetRange  = fields.budgetRange  || findField(fields, BUDGET_KEY);
+  const message      = fields.message      || findField(fields, MESSAGE_KEY);
+
+  const profile = getProfile(eventType);
+  const days    = daysUntil(preferredDate);
+  const lines   = [];
+
   lines.push('Summary');
   lines.push('───────');
-  const parts = [`${name} has enquired about`];
-  if (eventType) parts.push(`a ${eventType.toLowerCase()}`);
+  const parts = [`${name} submitted a form`];
+  if (eventType)    parts.push(`re: ${eventType.toLowerCase()}`);
   if (preferredDate) parts.push(`on ${formatDate(preferredDate)}`);
-  if (guestCount) parts.push(`for ${guestCount} guests`);
-  if (budgetRange) parts.push(`(budget: ${budgetRange})`);
+  if (guestCount)   parts.push(`(${guestCount} guests)`);
+  if (budgetRange)  parts.push(`budget: ${budgetRange}`);
   lines.push(parts.join(' ') + '.');
-  lines.push('');
 
-  // Flags
+  // Include a dump of all fields for the owner
+  const allFieldLines = Object.entries(fields)
+    .filter(([k, v]) => !k.startsWith('_') && v)
+    .map(([k, v]) => `  ${k}: ${v}`);
+  if (allFieldLines.length) {
+    lines.push('');
+    lines.push('All submitted fields:');
+    allFieldLines.forEach(l => lines.push(l));
+  }
+
+  lines.push('');
   lines.push('Flags');
   lines.push('─────');
-  if (days !== null && days < 14)  lines.push(`⚠️  URGENT — event is in ${days} days`);
-  else if (days !== null && days < 42) lines.push(`⏱  Short timeline — event in ${days} days`);
-  if (!preferredDate)              lines.push('📅  No date yet — may be at early planning stage');
-  if (!guestCount)                 lines.push('👥  Guest count not given — worth establishing early');
-  if (!budgetRange)                lines.push('💷  Budget not stated — worth establishing early');
-  if (guestCount && parseInt(guestCount) > 150) lines.push(`👥  Large guest count (${guestCount}) — flag for staffing`);
-  if (message && message.length < 40) lines.push('📝  Very short message — likely needs more detail from caller');
+  if (days !== null && days < 14)       lines.push(`⚠️  URGENT — date is in ${days} days`);
+  else if (days !== null && days < 42)  lines.push(`⏱  Short timeline — ${days} days away`);
+  if (!preferredDate)                   lines.push('📅  No date specified');
+  if (!guestCount)                      lines.push('👥  Guest count not given');
+  if (!budgetRange)                     lines.push('💷  Budget not stated');
+  if (guestCount && parseInt(guestCount) > 150) lines.push(`👥  Large group (${guestCount})`);
+  if (message && message.length < 40)   lines.push('📝  Very brief message — may need prompting');
+  if (!meta.structured)                 lines.push('ℹ️  Submitted via form bridge (custom form)');
   profile.ownerFlags.forEach(f => lines.push(`ℹ️  ${f}`));
-  lines.push('');
 
-  // Talking points
+  lines.push('');
   lines.push('Talking Points');
   lines.push('──────────────');
   const tps = [...profile.questions];
-  if (!preferredDate) tps.unshift('Confirm their preferred date and check availability');
-  if (!guestCount)    tps.unshift('Get an estimate on guest numbers');
+  if (!preferredDate) tps.unshift('Confirm their preferred date');
+  if (!guestCount)    tps.unshift('Get an estimate on numbers');
   tps.slice(0, 3).forEach((tp, i) => lines.push(`${i + 1}. ${tp}`));
 
   return lines.join('\n');

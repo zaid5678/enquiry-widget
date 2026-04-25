@@ -48,13 +48,34 @@ function ownerDetailRow(label, value, shade) {
   </tr>`;
 }
 
+// Internal keys to never display in emails
+const SKIP_KEYS = new Set(['_mode', '_email', 'email', 'name']);
+
+function humanLabel(key) {
+  return key
+    .replace(/[-_]/g, ' ')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/\b\w/g, c => c.toUpperCase());
+}
+
 function buildClientDetailRows(s) {
   const rows = [];
-  rows.push(clientDetailRow('Event', s.eventType || 'Not specified'));
-  rows.push(clientDetailRow('Preferred Date', s.preferredDate || 'Not specified yet'));
-  if (s.guestCount) rows.push(clientDetailRow('Guests', s.guestCount));
-  if (s.budgetRange) rows.push(clientDetailRow('Budget', s.budgetRange));
-  rows.push(clientDetailRow('Your Message', s.message));
+  // Always show these first if present
+  if (s.eventType)     rows.push(clientDetailRow('Event', s.eventType));
+  if (s.preferredDate) rows.push(clientDetailRow('Preferred Date', s.preferredDate));
+  else                 rows.push(clientDetailRow('Preferred Date', 'Not specified yet'));
+  if (s.guestCount)    rows.push(clientDetailRow('Guests', s.guestCount));
+  if (s.budgetRange)   rows.push(clientDetailRow('Budget', s.budgetRange));
+  if (s.message)       rows.push(clientDetailRow('Your Message', s.message));
+
+  // For generic bridge submissions, add remaining fields
+  const knownKeys = new Set(['eventType','preferredDate','guestCount','budgetRange','message','name','email','phone','referralSource','_mode','_email']);
+  Object.entries(s).forEach(([k, v]) => {
+    if (!knownKeys.has(k) && v && !k.startsWith('_')) {
+      rows.push(clientDetailRow(humanLabel(k), String(v)));
+    }
+  });
+
   return rows.join('');
 }
 
@@ -62,15 +83,28 @@ function buildOwnerDetailRows(s) {
   const rows = [];
   let i = 0;
   const add = (label, value) => { if (value) rows.push(ownerDetailRow(label, value, i++ % 2 === 0)); };
+
+  // Core fields first
   add('Name', s.name);
-  add('Email', `<a href="mailto:${s.email}" style="color:#C4652E;">${s.email}</a>`);
+  add('Email', s.email ? `<a href="mailto:${s.email}" style="color:#C4652E;">${s.email}</a>` : null);
   add('Phone', s.phone);
+
+  // Known structured fields
   add('Event Type', s.eventType);
-  add('Preferred Date', s.preferredDate || 'Not specified');
+  add('Preferred Date', s.preferredDate);
   add('Guest Count', s.guestCount);
   add('Budget Range', s.budgetRange);
   add('Message', s.message);
   add('How They Found Us', s.referralSource);
+
+  // Any extra fields from generic bridge submissions
+  const knownKeys = new Set(['name','email','phone','eventType','preferredDate','guestCount','budgetRange','message','referralSource','_mode','_email','read','id','receivedAt']);
+  Object.entries(s).forEach(([k, v]) => {
+    if (!knownKeys.has(k) && v && !k.startsWith('_')) {
+      add(humanLabel(k), String(v));
+    }
+  });
+
   return rows.join('');
 }
 
