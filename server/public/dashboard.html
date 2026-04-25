@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Enquiries Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Fraunces:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #F0EDE8;
+      --card: #FAFAF7;
+      --border: #E8E5E0;
+      --text: #1A1A1A;
+      --muted: #6B6560;
+      --accent: #C4652E;
+      --sage: #7A8B6F;
+      --unread: #FFF8F4;
+    }
+
+    body { background: var(--bg); font-family: 'DM Sans', system-ui, sans-serif; color: var(--text); min-height: 100vh; }
+
+    /* ── Header ──────────────────────���────────────────────────��──────────────── */
+    header {
+      background: #1A1A1A;
+      padding: 0 32px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-left { display: flex; align-items: center; gap: 16px; }
+    .brand { font-family: 'Fraunces', Georgia, serif; font-size: 16px; color: #FAFAF7; }
+    .badge-count {
+      background: var(--accent);
+      color: white;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 10px;
+      display: none;
+    }
+    .badge-count.show { display: inline-block; }
+
+    .header-right { display: flex; gap: 20px; align-items: center; }
+    .header-link { font-size: 13px; color: #6B6560; text-decoration: none; transition: color 150ms; }
+    .header-link:hover { color: #FAFAF7; }
+
+    /* ── Stats bar ───────────────────────────────────────────────────────────── */
+    .stats-bar {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 0 32px;
+      display: flex;
+      gap: 0;
+    }
+
+    .stat {
+      padding: 16px 28px 16px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .stat:not(:first-child) { padding-left: 28px; border-left: 1px solid var(--border); }
+
+    .stat-value { font-family: 'Fraunces', Georgia, serif; font-size: 24px; font-weight: 600; color: var(--text); }
+    .stat-label { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+
+    /* ── Layout ────────────────────────────────────────────���─────────────────── */
+    .layout {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      height: calc(100vh - 56px - 61px);
+    }
+
+    @media (max-width: 768px) {
+      .layout { grid-template-columns: 1fr; height: auto; }
+      .detail-panel { display: none; }
+      .detail-panel.mobile-show { display: flex; position: fixed; inset: 0; z-index: 200; background: var(--card); overflow-y: auto; }
+    }
+
+    /* ── Submission list ───────────────────────────────���──────────────────────�� */
+    .list-panel {
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      background: var(--card);
+    }
+
+    .list-header {
+      padding: 16px 20px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      background: var(--card);
+      z-index: 10;
+    }
+
+    .list-header-title { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+
+    .list-empty {
+      padding: 60px 24px;
+      text-align: center;
+      color: var(--muted);
+    }
+    .list-empty h3 { font-family: 'Fraunces', Georgia, serif; font-size: 18px; font-weight: 400; font-style: italic; margin-bottom: 8px; color: #9B9590; }
+    .list-empty p { font-size: 13px; line-height: 1.6; }
+
+    /* ── Submission card ──────────────────────────────────────────────���──────── */
+    .sub-card {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 120ms;
+      position: relative;
+    }
+    .sub-card:hover { background: #F5F2EE; }
+    .sub-card.active { background: #FFF0E8; border-left: 3px solid var(--accent); padding-left: 17px; }
+    .sub-card.unread { background: var(--unread); }
+    .sub-card.unread::before {
+      content: '';
+      position: absolute;
+      left: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    .sub-card.unread { padding-left: 20px; }
+    .sub-card.unread.active::before { display: none; }
+
+    .sub-card-top { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 3px; }
+    .sub-name { font-size: 14px; font-weight: 600; color: var(--text); }
+    .sub-time { font-size: 11px; color: var(--muted); white-space: nowrap; margin-left: 8px; }
+    .sub-type { font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+    .sub-preview { font-size: 13px; color: #9B9590; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* ── Detail panel ────────────────────────────────────────────────────────── */
+    .detail-panel {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .detail-empty {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 12px;
+      color: var(--muted);
+      padding: 40px;
+    }
+    .detail-empty svg { opacity: 0.3; }
+    .detail-empty p { font-size: 14px; color: #9B9590; }
+
+    .detail-content { padding: 32px; }
+
+    .detail-header { margin-bottom: 28px; padding-bottom: 24px; border-bottom: 1px solid var(--border); }
+
+    .detail-name { font-family: 'Fraunces', Georgia, serif; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; margin-bottom: 4px; }
+    .detail-meta { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+    .detail-actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      background: var(--card);
+      cursor: pointer;
+      transition: border-color 150ms, color 150ms, background 150ms;
+      font-family: 'DM Sans', sans-serif;
+    }
+    .action-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .action-btn.primary { background: var(--accent); border-color: var(--accent); color: white; }
+    .action-btn.primary:hover { filter: brightness(0.92); color: white; }
+    .action-btn.done { background: var(--sage); border-color: var(--sage); color: white; cursor: default; }
+
+    .detail-section { margin-bottom: 28px; }
+    .detail-section-title { font-size: 10px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+
+    .detail-grid { display: grid; grid-template-columns: 140px 1fr; gap: 0; }
+    .detail-row { display: contents; }
+    .detail-row > * { padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+    .detail-key { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; padding-right: 16px; }
+    .detail-val { color: var(--text); }
+
+    .message-block {
+      background: #F5F2EE;
+      border-left: 3px solid var(--accent);
+      padding: 16px 20px;
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--text);
+      white-space: pre-wrap;
+    }
+
+    /* Loading skeleton */
+    .skeleton { background: linear-gradient(90deg, #E8E5E0 25%, #F0EDE8 50%, #E8E5E0 75%); background-size: 200% 100%; animation: shimmer 1.2s infinite; border-radius: 2px; }
+    @keyframes shimmer { to { background-position: -200% 0; } }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="header-left">
+      <span class="brand">Enquiries</span>
+      <span class="badge-count" id="unread-badge">0 new</span>
+    </div>
+    <div class="header-right">
+      <a class="header-link" href="/demo">Widget Demo</a>
+      <a class="header-link" href="/setup">Settings</a>
+    </div>
+  </header>
+
+  <!-- Stats -->
+  <div class="stats-bar">
+    <div class="stat">
+      <span class="stat-value" id="stat-total">—</span>
+      <span class="stat-label">Total Enquiries</span>
+    </div>
+    <div class="stat">
+      <span class="stat-value" id="stat-unread">—</span>
+      <span class="stat-label">Unread</span>
+    </div>
+  </div>
+
+  <!-- Layout -->
+  <div class="layout">
+
+    <!-- List -->
+    <div class="list-panel" id="list-panel">
+      <div class="list-header">
+        <span class="list-header-title">All Enquiries</span>
+      </div>
+      <div id="list-body">
+        <!-- Cards injected by JS -->
+        <div class="list-empty" id="list-empty" style="display:none;">
+          <h3>No enquiries yet</h3>
+          <p>When someone fills in your form,<br>their submission will appear here.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Detail -->
+    <div class="detail-panel" id="detail-panel">
+      <div class="detail-empty" id="detail-empty">
+        <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+          <rect x="6" y="6" width="28" height="28" rx="2" stroke="#6B6560" stroke-width="1.5"/>
+          <line x1="12" y1="15" x2="28" y2="15" stroke="#6B6560" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="12" y1="20" x2="28" y2="20" stroke="#6B6560" stroke-width="1.5" stroke-linecap="round"/>
+          <line x1="12" y1="25" x2="22" y2="25" stroke="#6B6560" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        <p>Select an enquiry to view details</p>
+      </div>
+      <div class="detail-content" id="detail-content" style="display:none;"></div>
+    </div>
+
+  </div>
+
+  <script>
+    var submissions = [];
+    var activeId = null;
+
+    function relativeTime(iso) {
+      var diff = Date.now() - new Date(iso);
+      var mins = Math.floor(diff / 60000);
+      if (mins < 1)  return 'just now';
+      if (mins < 60) return mins + 'm ago';
+      var hrs = Math.floor(mins / 60);
+      if (hrs < 24)  return hrs + 'h ago';
+      var days = Math.floor(hrs / 24);
+      if (days < 7)  return days + 'd ago';
+      return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    }
+
+    function esc(str) {
+      return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function renderList() {
+      var container = document.getElementById('list-body');
+      var empty = document.getElementById('list-empty');
+
+      if (!submissions.length) {
+        empty.style.display = '';
+        return;
+      }
+      empty.style.display = 'none';
+
+      var html = '';
+      submissions.forEach(function(s) {
+        var classes = 'sub-card';
+        if (!s.read) classes += ' unread';
+        if (s.id === activeId) classes += ' active';
+        html +=
+          '<div class="' + classes + '" data-id="' + esc(s.id) + '" onclick="selectSubmission(\'' + esc(s.id) + '\')">' +
+            '<div class="sub-card-top">' +
+              '<span class="sub-name">' + esc(s.name) + '</span>' +
+              '<span class="sub-time">' + relativeTime(s.receivedAt) + '</span>' +
+            '</div>' +
+            '<div class="sub-type">' + esc(s.eventType || 'General Enquiry') + (s.preferredDate ? ' · ' + esc(s.preferredDate) : '') + '</div>' +
+            '<div class="sub-preview">' + esc((s.message || '').slice(0, 70)) + '</div>' +
+          '</div>';
+      });
+
+      container.innerHTML += html;
+      // Remove old skeleton cards
+      container.querySelectorAll('.skeleton-card').forEach(function(el) { el.remove(); });
+    }
+
+    function selectSubmission(id) {
+      activeId = id;
+      var s = submissions.find(function(x) { return x.id === id; });
+      if (!s) return;
+
+      // Mark active in list
+      document.querySelectorAll('.sub-card').forEach(function(c) {
+        c.classList.toggle('active', c.dataset.id === id);
+      });
+
+      // Mark read
+      if (!s.read) {
+        s.read = true;
+        var card = document.querySelector('.sub-card[data-id="' + id + '"]');
+        if (card) card.classList.remove('unread');
+        fetch('/api/dashboard/read/' + encodeURIComponent(id), { method: 'POST' }).catch(function(){});
+        updateStats();
+      }
+
+      renderDetail(s);
+
+      // Mobile: show detail panel
+      document.getElementById('detail-panel').classList.add('mobile-show');
+    }
+
+    function renderDetail(s) {
+      document.getElementById('detail-empty').style.display = 'none';
+      var c = document.getElementById('detail-content');
+      c.style.display = 'block';
+
+      var rows = [
+        s.email       ? ['Email',         '<a href="mailto:' + esc(s.email) + '" style="color:var(--accent);">' + esc(s.email) + '</a>'] : null,
+        s.phone       ? ['Phone',         esc(s.phone)]       : null,
+        s.eventType   ? ['Event Type',    esc(s.eventType)]   : null,
+        s.preferredDate ? ['Preferred Date', esc(s.preferredDate)] : ['Preferred Date', '<em style="color:#9B9590;">Not specified</em>'],
+        s.guestCount  ? ['Guest Count',   esc(s.guestCount)]  : null,
+        s.budgetRange ? ['Budget',        esc(s.budgetRange)]  : null,
+        s.referralSource ? ['How They Found Us', esc(s.referralSource)] : null,
+      ].filter(Boolean);
+
+      var rowsHtml = rows.map(function(r) {
+        return '<div class="detail-row"><div class="detail-key">' + r[0] + '</div><div class="detail-val">' + r[1] + '</div></div>';
+      }).join('');
+
+      var receivedStr = new Date(s.receivedAt).toLocaleString('en-GB', { dateStyle: 'full', timeStyle: 'short' });
+      var mailtoSubject = encodeURIComponent('Re: Your ' + (s.eventType || 'Event') + ' Enquiry');
+      var mailtoBody    = encodeURIComponent('Dear ' + (s.name || '') + ',\n\n');
+
+      c.innerHTML =
+        '<div class="detail-header">' +
+          '<div class="detail-name">' + esc(s.name) + '</div>' +
+          '<div class="detail-meta">Received ' + receivedStr + '</div>' +
+          '<div class="detail-actions">' +
+            '<a class="action-btn primary" href="mailto:' + esc(s.email) + '?subject=' + mailtoSubject + '&body=' + mailtoBody + '">Reply to ' + esc(s.name.split(' ')[0]) + '</a>' +
+            (s.phone ? '<a class="action-btn" href="tel:' + esc(s.phone) + '">' + esc(s.phone) + '</a>' : '') +
+          '</div>' +
+        '</div>' +
+
+        '<div class="detail-section">' +
+          '<div class="detail-section-title">Details</div>' +
+          '<div class="detail-grid">' + rowsHtml + '</div>' +
+        '</div>' +
+
+        '<div class="detail-section">' +
+          '<div class="detail-section-title">Their Message</div>' +
+          '<div class="message-block">' + esc(s.message) + '</div>' +
+        '</div>';
+    }
+
+    function updateStats() {
+      var unread = submissions.filter(function(s) { return !s.read; }).length;
+      document.getElementById('stat-total').textContent  = submissions.length;
+      document.getElementById('stat-unread').textContent = unread;
+
+      var badge = document.getElementById('unread-badge');
+      if (unread > 0) {
+        badge.textContent = unread + ' new';
+        badge.classList.add('show');
+      } else {
+        badge.classList.remove('show');
+      }
+    }
+
+    function loadSubmissions() {
+      fetch('/api/dashboard/submissions')
+        .then(function(r) {
+          if (r.status === 401) { window.location.href = '/dashboard/login'; return null; }
+          return r.json();
+        })
+        .then(function(data) {
+          if (!data) return;
+          submissions = data.items || [];
+          renderList();
+          updateStats();
+        })
+        .catch(function(e) {
+          console.error('Failed to load submissions:', e);
+        });
+    }
+
+    loadSubmissions();
+
+    // Refresh every 30s
+    setInterval(function() {
+      fetch('/api/dashboard/submissions')
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          var newItems = data.items || [];
+          // Check for truly new submissions
+          var currentIds = new Set(submissions.map(function(s) { return s.id; }));
+          var hasNew = newItems.some(function(s) { return !currentIds.has(s.id); });
+          if (hasNew) {
+            submissions = newItems;
+            document.getElementById('list-body').innerHTML = '';
+            renderList();
+            updateStats();
+          }
+        })
+        .catch(function(){});
+    }, 30000);
+  </script>
+
+</body>
+</html>

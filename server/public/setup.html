@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Setup — EnquiryWidget</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Fraunces:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #F5F3EF;
+      --card: #FAFAF7;
+      --border: #E8E5E0;
+      --text: #1A1A1A;
+      --muted: #6B6560;
+      --accent: #C4652E;
+      --sage: #7A8B6F;
+      --error: #C0392B;
+    }
+
+    body {
+      background: var(--bg);
+      font-family: 'DM Sans', system-ui, sans-serif;
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Top bar */
+    .topbar {
+      background: #1A1A1A;
+      padding: 0 32px;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .topbar-brand { font-family: 'Fraunces', Georgia, serif; font-size: 16px; color: #FAFAF7; }
+    .topbar-step  { font-size: 12px; color: #6B6560; letter-spacing: 0.06em; }
+
+    /* ── Main */
+    main {
+      flex: 1;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 48px 20px 80px;
+    }
+
+    .wizard { width: 100%; max-width: 520px; }
+
+    /* ── Progress */
+    .progress {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 36px;
+    }
+    .progress-dot {
+      height: 3px;
+      flex: 1;
+      background: var(--border);
+      border-radius: 2px;
+      transition: background 300ms ease;
+    }
+    .progress-dot.active   { background: var(--accent); }
+    .progress-dot.complete { background: var(--sage); }
+
+    /* ── Step panels */
+    .step { display: none; }
+    .step.active { display: block; animation: step-in 250ms ease both; }
+
+    @keyframes step-in {
+      from { opacity: 0; transform: translateX(16px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+
+    .step-eyebrow {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    .step-title {
+      font-family: 'Fraunces', Georgia, serif;
+      font-size: 26px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      line-height: 1.2;
+      margin-bottom: 8px;
+    }
+
+    .step-desc {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.6;
+      margin-bottom: 32px;
+    }
+
+    /* ── Field */
+    .field { margin-bottom: 24px; }
+
+    .field label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #9B9590;
+      margin-bottom: 8px;
+      transition: color 150ms;
+    }
+
+    .field:focus-within label { color: var(--accent); }
+
+    .field-opt { font-weight: 400; text-transform: none; letter-spacing: 0; font-size: 10px; color: #C8C3BE; margin-left: 4px; }
+
+    .field input, .field select {
+      display: block;
+      width: 100%;
+      border: none;
+      border-bottom: 1.5px solid var(--border);
+      background: transparent;
+      padding: 9px 0;
+      font-family: 'DM Sans', system-ui, sans-serif;
+      font-size: 15px;
+      color: var(--text);
+      outline: none;
+      transition: border-color 150ms;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    .field input:focus, .field select:focus { border-bottom-color: var(--accent); }
+    .field input.err, .field select.err { border-bottom-color: var(--error); }
+    .field input::placeholder { color: #C8C3BE; }
+
+    .field-hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 6px;
+      line-height: 1.5;
+    }
+
+    .field-error {
+      font-size: 12px;
+      color: var(--error);
+      margin-top: 5px;
+      display: none;
+    }
+    .field-error.show { display: block; }
+
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 460px) { .field-row { grid-template-columns: 1fr; } }
+
+    /* ── AI option cards */
+    .ai-options { display: grid; gap: 10px; margin-bottom: 24px; }
+
+    .ai-card {
+      border: 1.5px solid var(--border);
+      padding: 16px 18px;
+      cursor: pointer;
+      transition: border-color 150ms, background 150ms;
+      position: relative;
+    }
+    .ai-card:hover { border-color: #C8C3BE; }
+    .ai-card.selected { border-color: var(--accent); background: #FFF8F4; }
+
+    .ai-card input[type="radio"] {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .ai-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 4px;
+    }
+
+    .ai-card-title { font-size: 14px; font-weight: 600; color: var(--text); }
+
+    .ai-badge {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 3px 7px;
+      border-radius: 2px;
+    }
+    .badge-free  { background: #EFF2ED; color: var(--sage); }
+    .badge-local { background: #E8F0FF; color: #3B5BB0; }
+    .badge-paid  { background: #F5F3EF; color: #9B9590; }
+
+    .ai-card-desc { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+    /* Ollama detection row */
+    .ollama-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 12px;
+    }
+    .ollama-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: #C8C3BE;
+      flex-shrink: 0;
+      transition: background 200ms;
+    }
+    .ollama-dot.ok  { background: var(--sage); }
+    .ollama-dot.err { background: var(--error); }
+
+    /* AI sub-fields */
+    .ai-subfields { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 16px; display: none; }
+    .ai-subfields.show { display: block; }
+
+    /* ── SMTP toggle */
+    .smtp-toggle-wrap { margin-bottom: 20px; }
+    .smtp-toggle {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .toggle-track {
+      width: 36px; height: 20px;
+      background: var(--border);
+      border-radius: 10px;
+      position: relative;
+      transition: background 200ms;
+      flex-shrink: 0;
+    }
+    .toggle-track.on { background: var(--sage); }
+    .toggle-thumb {
+      position: absolute;
+      top: 3px; left: 3px;
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: white;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+      transition: transform 200ms;
+    }
+    .toggle-track.on .toggle-thumb { transform: translateX(16px); }
+    .smtp-label { font-size: 14px; color: var(--text); font-weight: 500; }
+    .smtp-fields { margin-top: 20px; display: none; }
+    .smtp-fields.show { display: block; }
+
+    /* ── Buttons */
+    .btn-row { display: flex; gap: 12px; margin-top: 32px; }
+    .btn {
+      flex: 1;
+      padding: 14px 20px;
+      border: none;
+      cursor: pointer;
+      font-family: 'DM Sans', system-ui, sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      transition: filter 150ms, transform 80ms;
+    }
+    .btn:active { transform: scale(0.985); }
+    .btn-primary { background: var(--accent); color: white; }
+    .btn-primary:hover { filter: brightness(0.92); }
+    .btn-secondary { background: var(--border); color: var(--text); }
+    .btn-secondary:hover { filter: brightness(0.94); }
+    .btn-skip { background: transparent; color: var(--muted); border: 1.5px solid var(--border); }
+
+    /* ── Done step */
+    .done-check {
+      width: 56px; height: 56px;
+      border-radius: 50%;
+      background: var(--sage);
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 20px;
+      animation: pop 400ms cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
+    }
+    @keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
+
+    .embed-box {
+      background: #1A1A1A;
+      padding: 20px 24px;
+      margin: 24px 0;
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+      line-height: 1.8;
+      color: #E8E5E0;
+      position: relative;
+      overflow-x: auto;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 12px; right: 12px;
+      background: #333;
+      color: #E8E5E0;
+      border: none;
+      padding: 5px 10px;
+      font-size: 11px;
+      cursor: pointer;
+      font-family: 'DM Sans', sans-serif;
+      border-radius: 2px;
+    }
+    .copy-btn:hover { background: #444; }
+
+    .done-links { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
+    .done-link {
+      display: inline-block;
+      padding: 12px 20px;
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      transition: border-color 150ms, color 150ms;
+    }
+    .done-link:hover { border-color: var(--accent); color: var(--accent); }
+    .done-link.primary { background: var(--accent); border-color: var(--accent); color: white; }
+    .done-link.primary:hover { filter: brightness(0.92); color: white; }
+
+    /* ── Global error */
+    .global-err {
+      background: #FDF2F2;
+      border-left: 3px solid var(--error);
+      padding: 12px 16px;
+      font-size: 13px;
+      color: #922B21;
+      margin-top: 16px;
+      display: none;
+    }
+    .global-err.show { display: block; }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <span class="topbar-brand">EnquiryWidget</span>
+    <span class="topbar-step" id="step-label">Step 1 of 4</span>
+  </div>
+
+  <main>
+    <div class="wizard">
+
+      <!-- Progress dots -->
+      <div class="progress">
+        <div class="progress-dot active" id="dot-1"></div>
+        <div class="progress-dot" id="dot-2"></div>
+        <div class="progress-dot" id="dot-3"></div>
+        <div class="progress-dot" id="dot-4"></div>
+      </div>
+
+      <!-- ── Step 1: Your Business ─────────────────────────────────────── -->
+      <div class="step active" id="step-1">
+        <p class="step-eyebrow">Step 1 of 4</p>
+        <h1 class="step-title">Tell us about your business</h1>
+        <p class="step-desc">This information appears in the emails sent to people who fill in your form.</p>
+
+        <div class="field">
+          <label>Business Name</label>
+          <input id="businessName" type="text" placeholder="e.g. The Velvet Room Events" autocomplete="organization">
+          <div class="field-error" id="businessName-err">Please enter your business name.</div>
+        </div>
+
+        <div class="field">
+          <label>Your Email Address</label>
+          <input id="businessEmail" type="email" placeholder="you@yourbusiness.com" autocomplete="email">
+          <p class="field-hint">This is where enquiry notifications will be sent.</p>
+          <div class="field-error" id="businessEmail-err">Please enter a valid email address.</div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label>Phone <span class="field-opt">optional</span></label>
+            <input id="businessPhone" type="tel" placeholder="+44 7700 000000" autocomplete="tel">
+          </div>
+          <div class="field">
+            <label>Website <span class="field-opt">optional</span></label>
+            <input id="businessWebsite" type="url" placeholder="https://yourbusiness.com" autocomplete="url">
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="goTo(2)">Continue →</button>
+        </div>
+      </div>
+
+      <!-- ── Step 2: AI ─────────────────────────────────────────────────── -->
+      <div class="step" id="step-2">
+        <p class="step-eyebrow">Step 2 of 4</p>
+        <h1 class="step-title">How should replies be written?</h1>
+        <p class="step-desc">When someone fills in your form, an automatic reply is sent to them. Choose how it's generated.</p>
+
+        <div class="ai-options">
+
+          <label class="ai-card selected" id="card-smart-template">
+            <input type="radio" name="aiProvider" value="smart-template" checked>
+            <div class="ai-card-header">
+              <span class="ai-card-title">Smart Templates</span>
+              <span class="ai-badge badge-free">Free · No setup</span>
+            </div>
+            <p class="ai-card-desc">Personalised replies built from the details people submit — no API key, works immediately.</p>
+          </label>
+
+          <label class="ai-card" id="card-ollama">
+            <input type="radio" name="aiProvider" value="ollama">
+            <div class="ai-card-header">
+              <span class="ai-card-title">Local AI (Ollama)</span>
+              <span class="ai-badge badge-local">Free · Runs on your computer</span>
+            </div>
+            <p class="ai-card-desc">AI that runs entirely on your machine — private, free, and works offline.</p>
+            <div class="ollama-status" id="ollama-status">
+              <div class="ollama-dot" id="ollama-dot"></div>
+              <span id="ollama-msg">Checking if Ollama is installed…</span>
+            </div>
+            <div class="ai-subfields" id="ollama-subfields">
+              <div class="field">
+                <label>Model <span class="field-opt">leave blank for default</span></label>
+                <input id="ollamaModel" type="text" placeholder="llama3.2">
+                <p class="field-hint">Run <code>ollama list</code> to see your installed models.</p>
+              </div>
+            </div>
+          </label>
+
+          <label class="ai-card" id="card-groq">
+            <input type="radio" name="aiProvider" value="groq">
+            <div class="ai-card-header">
+              <span class="ai-card-title">Groq</span>
+              <span class="ai-badge badge-free">Free · Cloud</span>
+            </div>
+            <p class="ai-card-desc">Fast cloud AI with a generous free tier — no credit card needed. Sign up at console.groq.com.</p>
+            <div class="ai-subfields" id="groq-subfields">
+              <div class="field">
+                <label>Groq API Key</label>
+                <input id="groqApiKey" type="password" placeholder="gsk_…">
+              </div>
+            </div>
+          </label>
+
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-secondary" onclick="goTo(1)">← Back</button>
+          <button class="btn btn-primary" onclick="goTo(3)">Continue →</button>
+        </div>
+      </div>
+
+      <!-- ── Step 3: Email ───────────────────────────────────────────────── -->
+      <div class="step" id="step-3">
+        <p class="step-eyebrow">Step 3 of 4</p>
+        <h1 class="step-title">Email notifications</h1>
+        <p class="step-desc">Get an email every time someone submits a form, and send them a confirmation. You can always set this up later — the dashboard works without it.</p>
+
+        <div class="smtp-toggle-wrap">
+          <div class="smtp-toggle" id="smtp-toggle" onclick="toggleSmtp()">
+            <div class="toggle-track" id="smtp-track">
+              <div class="toggle-thumb"></div>
+            </div>
+            <span class="smtp-label">Enable email notifications</span>
+          </div>
+        </div>
+
+        <div class="smtp-fields" id="smtp-fields">
+          <div class="field">
+            <label>Email Provider</label>
+            <select id="smtpPreset" onchange="applySmtpPreset()">
+              <option value="">Choose a preset…</option>
+              <option value="gmail">Gmail</option>
+              <option value="outlook">Outlook / Hotmail</option>
+              <option value="sendgrid">SendGrid (free tier)</option>
+              <option value="mailgun">Mailgun</option>
+              <option value="custom">Custom SMTP</option>
+            </select>
+            <p class="field-hint">Not sure which to pick? Gmail is the easiest if you have a Google account.</p>
+          </div>
+
+          <div class="field">
+            <label>SMTP Server</label>
+            <input id="smtpHost" type="text" placeholder="smtp.gmail.com">
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label>Port</label>
+              <input id="smtpPort" type="number" value="587" placeholder="587">
+            </div>
+            <div class="field">
+              <label>Security</label>
+              <select id="smtpSecure">
+                <option value="false">TLS (port 587)</option>
+                <option value="true">SSL (port 465)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Email Username</label>
+            <input id="smtpUser" type="email" placeholder="your@gmail.com" autocomplete="username">
+          </div>
+
+          <div class="field">
+            <label>Password or App Password</label>
+            <input id="smtpPass" type="password" placeholder="••••••••••••" autocomplete="current-password">
+            <p class="field-hint" id="smtp-hint">For Gmail: use an App Password — <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener" style="color:var(--accent);">create one here</a> (requires 2-step verification).</p>
+          </div>
+
+          <div class="field">
+            <label>Dashboard PIN <span class="field-opt">optional</span></label>
+            <input id="dashboardPin" type="password" placeholder="e.g. 1234" maxlength="20">
+            <p class="field-hint">If set, this PIN protects your submissions dashboard.</p>
+          </div>
+        </div>
+
+        <div class="global-err" id="global-err"></div>
+
+        <div class="btn-row">
+          <button class="btn btn-secondary" onclick="goTo(2)">← Back</button>
+          <button class="btn btn-primary" id="save-btn" onclick="saveAndFinish()">Save &amp; Finish</button>
+        </div>
+      </div>
+
+      <!-- ── Step 4: Done ───────────────────────────────────────────────── -->
+      <div class="step" id="step-4">
+        <div class="done-check">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="4 12 9 18 20 6"/>
+          </svg>
+        </div>
+        <h1 class="step-title">You're all set!</h1>
+        <p class="step-desc">Your enquiry form is ready. Copy the code below and paste it into any page on your website.</p>
+
+        <div class="embed-box" id="embed-box">
+          <button class="copy-btn" onclick="copyEmbed()">Copy</button>
+          <pre id="embed-code"></pre>
+        </div>
+
+        <p style="font-size:13px;color:var(--muted);line-height:1.6;">
+          Replace <code style="background:#E8E5E0;padding:1px 5px;font-size:11px;">https://your-domain.com</code> with the address of your server. If you're testing locally, use <code style="background:#E8E5E0;padding:1px 5px;font-size:11px;">http://localhost:3001</code>.
+        </p>
+
+        <div class="done-links">
+          <a class="done-link primary" href="/dashboard">View Your Dashboard →</a>
+          <a class="done-link" href="/setup">Edit Settings</a>
+          <a class="done-link" href="/demo">View Demo</a>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    var currentStep = 1;
+    var smtpEnabled = false;
+
+    var SMTP_PRESETS = {
+      gmail:     { host: 'smtp.gmail.com',         port: 587, secure: false, hint: 'For Gmail: use an App Password — <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener" style="color:var(--accent);">create one here</a> (requires 2-step verification).' },
+      outlook:   { host: 'smtp-mail.outlook.com',  port: 587, secure: false, hint: 'Use your normal Outlook password. If it fails, create an App Password in your Microsoft account security settings.' },
+      sendgrid:  { host: 'smtp.sendgrid.net',      port: 587, secure: false, hint: 'Username is <strong>apikey</strong>. Password is your SendGrid API key with Mail Send permission.' },
+      mailgun:   { host: 'smtp.mailgun.org',        port: 587, secure: false, hint: 'Use your Mailgun SMTP credentials from Sending → Domain Settings.' },
+      custom:    { host: '',                        port: 587, secure: false, hint: 'Enter your SMTP server details manually.' },
+    };
+
+    // ── AI card selection ──────────────────────────────────────────────────────
+    document.querySelectorAll('input[name="aiProvider"]').forEach(function(radio) {
+      radio.addEventListener('change', function() {
+        document.querySelectorAll('.ai-card').forEach(function(c) { c.classList.remove('selected'); });
+        radio.closest('.ai-card').classList.add('selected');
+
+        // Show sub-fields for the selected provider
+        document.querySelectorAll('.ai-subfields').forEach(function(sf) { sf.classList.remove('show'); });
+        var subfields = document.getElementById(radio.value + '-subfields');
+        if (subfields) subfields.classList.add('show');
+      });
+    });
+
+    // ── Ollama detection ───────────────────────────────────────────────────────
+    (function checkOllamaStatus() {
+      fetch('/api/setup/ollama')
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          var dot = document.getElementById('ollama-dot');
+          var msg = document.getElementById('ollama-msg');
+          if (data.running) {
+            dot.className = 'ollama-dot ok';
+            var modelList = data.models && data.models.length
+              ? data.models.slice(0, 3).join(', ')
+              : 'no models downloaded yet';
+            msg.textContent = 'Ollama is running — models: ' + modelList;
+          } else {
+            dot.className = 'ollama-dot err';
+            msg.innerHTML = 'Ollama not detected. <a href="https://ollama.com" target="_blank" rel="noopener" style="color:var(--accent);">Install it</a>, then run <code>ollama pull llama3.2</code>.';
+          }
+        })
+        .catch(function() {
+          document.getElementById('ollama-msg').textContent = 'Could not check Ollama status.';
+        });
+    })();
+
+    // ── SMTP toggle ────────────────────────────────────────────────────────────
+    function toggleSmtp() {
+      smtpEnabled = !smtpEnabled;
+      document.getElementById('smtp-track').classList.toggle('on', smtpEnabled);
+      document.getElementById('smtp-fields').classList.toggle('show', smtpEnabled);
+    }
+
+    function applySmtpPreset() {
+      var preset = SMTP_PRESETS[document.getElementById('smtpPreset').value];
+      if (!preset) return;
+      document.getElementById('smtpHost').value   = preset.host;
+      document.getElementById('smtpPort').value   = preset.port;
+      document.getElementById('smtpSecure').value = String(preset.secure);
+      document.getElementById('smtp-hint').innerHTML = preset.hint;
+    }
+
+    // ── Step navigation ────────────────────────────────────────────────────────
+    function goTo(n) {
+      if (n === 2 && !validateStep1()) return;
+
+      document.getElementById('step-' + currentStep).classList.remove('active');
+      document.getElementById('dot-' + currentStep).classList.remove('active');
+      document.getElementById('dot-' + currentStep).classList.add('complete');
+
+      currentStep = n;
+
+      document.getElementById('step-' + currentStep).classList.add('active');
+      var dot = document.getElementById('dot-' + currentStep);
+      dot.classList.remove('complete');
+      dot.classList.add('active');
+
+      document.getElementById('step-label').textContent = 'Step ' + currentStep + ' of 4';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function validateStep1() {
+      var ok = true;
+      var name  = document.getElementById('businessName').value.trim();
+      var email = document.getElementById('businessEmail').value.trim();
+
+      var nameErr  = document.getElementById('businessName-err');
+      var emailErr = document.getElementById('businessEmail-err');
+
+      if (!name) {
+        document.getElementById('businessName').classList.add('err');
+        nameErr.classList.add('show');
+        ok = false;
+      } else {
+        document.getElementById('businessName').classList.remove('err');
+        nameErr.classList.remove('show');
+      }
+
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        document.getElementById('businessEmail').classList.add('err');
+        emailErr.classList.add('show');
+        ok = false;
+      } else {
+        document.getElementById('businessEmail').classList.remove('err');
+        emailErr.classList.remove('show');
+      }
+
+      return ok;
+    }
+
+    // ── Save and finish ────────────────────────────────────────────────────────
+    function saveAndFinish() {
+      var btn = document.getElementById('save-btn');
+      var errBanner = document.getElementById('global-err');
+      errBanner.classList.remove('show');
+
+      var selectedProvider = document.querySelector('input[name="aiProvider"]:checked').value;
+
+      var payload = {
+        businessName:    document.getElementById('businessName').value.trim(),
+        businessEmail:   document.getElementById('businessEmail').value.trim(),
+        businessPhone:   document.getElementById('businessPhone').value.trim(),
+        businessWebsite: document.getElementById('businessWebsite').value.trim(),
+        aiProvider:      selectedProvider,
+        aiModel:         selectedProvider === 'ollama' ? (document.getElementById('ollamaModel').value.trim() || '') : '',
+        aiApiKey:        selectedProvider === 'groq'   ? (document.getElementById('groqApiKey').value.trim()  || '') : '',
+        dashboardPin:    document.getElementById('dashboardPin').value.trim(),
+      };
+
+      if (smtpEnabled) {
+        payload.smtpHost   = document.getElementById('smtpHost').value.trim();
+        payload.smtpPort   = parseInt(document.getElementById('smtpPort').value, 10) || 587;
+        payload.smtpSecure = document.getElementById('smtpSecure').value === 'true';
+        payload.smtpUser   = document.getElementById('smtpUser').value.trim();
+        payload.smtpPass   = document.getElementById('smtpPass').value;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Saving…';
+
+      fetch('/api/setup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          if (!data.success) throw new Error('Server error');
+          buildEmbedCode(payload.businessName);
+          goTo(4);
+        })
+        .catch(function(e) {
+          errBanner.textContent = 'Something went wrong — please try again.';
+          errBanner.classList.add('show');
+          btn.disabled = false;
+          btn.textContent = 'Save & Finish';
+        });
+    }
+
+    function buildEmbedCode(businessName) {
+      var origin = window.location.origin;
+      var code =
+        '<div id="enquiry-form"></div>\n\n' +
+        '<script\n' +
+        '  src="' + origin + '/widget/enquiry-widget.min.js"\n' +
+        '  data-api="' + origin + '/api/enquiry"\n' +
+        '  data-title="Book Your Event"\n' +
+        '></scr' + 'ipt>';
+      document.getElementById('embed-code').textContent = code;
+    }
+
+    function copyEmbed() {
+      var text = document.getElementById('embed-code').textContent;
+      navigator.clipboard.writeText(text).then(function() {
+        var btn = document.querySelector('.copy-btn');
+        btn.textContent = 'Copied!';
+        setTimeout(function() { btn.textContent = 'Copy'; }, 2000);
+      });
+    }
+
+    // ── Pre-fill from existing config ──────────────────────────────────────────
+    fetch('/api/setup/config')
+      .then(function(r) { return r.json(); })
+      .then(function(cfg) {
+        if (cfg.businessName)    document.getElementById('businessName').value    = cfg.businessName;
+        if (cfg.businessEmail)   document.getElementById('businessEmail').value   = cfg.businessEmail;
+        if (cfg.businessPhone)   document.getElementById('businessPhone').value   = cfg.businessPhone;
+        if (cfg.businessWebsite) document.getElementById('businessWebsite').value = cfg.businessWebsite;
+        if (cfg.smtpHost)        document.getElementById('smtpHost').value        = cfg.smtpHost;
+        if (cfg.smtpPort)        document.getElementById('smtpPort').value        = cfg.smtpPort;
+        if (cfg.smtpUser)        document.getElementById('smtpUser').value        = cfg.smtpUser;
+        if (cfg.smtpSecure !== undefined) document.getElementById('smtpSecure').value = String(cfg.smtpSecure);
+
+        if (cfg.smtpHost && cfg.smtpUser) {
+          smtpEnabled = true;
+          document.getElementById('smtp-track').classList.add('on');
+          document.getElementById('smtp-fields').classList.add('show');
+        }
+
+        var provider = cfg.aiProvider || 'smart-template';
+        var radio = document.querySelector('input[name="aiProvider"][value="' + provider + '"]');
+        if (radio) {
+          radio.checked = true;
+          document.querySelectorAll('.ai-card').forEach(function(c) { c.classList.remove('selected'); });
+          radio.closest('.ai-card').classList.add('selected');
+          var subfields = document.getElementById(provider + '-subfields');
+          if (subfields) subfields.classList.add('show');
+        }
+
+        if (cfg.aiModel) document.getElementById('ollamaModel').value = cfg.aiModel;
+      })
+      .catch(function() { /* no config yet — fine */ });
+  </script>
+
+</body>
+</html>

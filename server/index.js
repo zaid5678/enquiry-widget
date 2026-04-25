@@ -1,62 +1,90 @@
 require('dotenv').config();
 
-const express = require('express');
-const cors = require('cors');
-const path = require('path');
+const express    = require('express');
+const cors       = require('cors');
+const path       = require('path');
+const cookieParser = require('cookie-parser');
+const { isSetupComplete, getConfig } = require('./config');
 
-const enquiryRouter = require('./routes/enquiry');
+const enquiryRouter   = require('./routes/enquiry');
+const setupRouter     = require('./routes/setup');
+const dashboardRouter = require('./routes/dashboard');
 
-const app = express();
+const app  = express();
 const PORT = process.env.PORT || 3001;
 
 // ── CORS ───────────────────────────────────────────────────────────────────────
-const allowedOrigins = (process.env.CORS_ORIGINS || '')
-  .split(',')
-  .map((o) => o.trim())
-  .filter(Boolean);
+app.use(cors({
+  origin(origin, cb) {
+    if (!origin) return cb(null, true);
+    const allowed = (process.env.CORS_ORIGINS || '')
+      .split(',').map(o => o.trim()).filter(Boolean);
+    if (allowed.length === 0 || allowed.includes(origin)) return cb(null, true);
+    cb(new Error(`CORS: origin "${origin}" not permitted`));
+  },
+  methods: ['GET', 'POST', 'OPTIONS'],
+  allowedHeaders: ['Content-Type'],
+  credentials: true,
+}));
 
-app.use(
-  cors({
-    origin(origin, callback) {
-      // Allow requests with no origin (server-to-server, curl, etc.)
-      if (!origin) return callback(null, true);
-      if (allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
-        return callback(null, true);
-      }
-      callback(new Error(`CORS: origin "${origin}" is not permitted`));
-    },
-    methods: ['POST', 'OPTIONS'],
-    allowedHeaders: ['Content-Type'],
-  })
-);
-
-// ── Body Parsing ───────────────────────────────────────────────────────────────
+// ── Middleware ─────────────────────────────────────────────────────────────────
 app.use(express.json({ limit: '64kb' }));
+app.use(cookieParser());
 
-// ── Static (serve the demo page + widget in development) ──────────────────────
-app.use('/demo', express.static(path.join(__dirname, '..', 'demo')));
+// ── Redirect to setup on first run ────────────────────────────────────────────
+app.use((req, res, next) => {
+  const isApiOrAsset = req.path.startsWith('/api/') ||
+                       req.path.startsWith('/widget/') ||
+                       req.path.startsWith('/demo/') ||
+                       req.path.startsWith('/setup') ||
+                       req.path.startsWith('/dashboard') ||
+                       req.path === '/health';
+
+  if (!isApiOrAsset && !isSetupComplete()) {
+    return res.redirect('/setup');
+  }
+  next();
+});
+
+// ── Static files ───────────────────────────────────────────────────────────────
 app.use('/widget', express.static(path.join(__dirname, '..', 'widget', 'dist')));
+app.use('/demo',   express.static(path.join(__dirname, '..', 'demo')));
 
 // ── Routes ─────────────────────────────────────────────────────────────────────
-app.use('/api/enquiry', enquiryRouter);
+app.use('/api/enquiry',      enquiryRouter);
+app.use('/api/setup',        setupRouter);
+app.use('/setup',            setupRouter);
+app.use('/dashboard',        dashboardRouter);
+app.use('/api/dashboard',    dashboardRouter);
+
+// Root — redirect to dashboard if set up, otherwise setup
+app.get('/', (req, res) => {
+  res.redirect(isSetupComplete() ? '/dashboard' : '/setup');
+});
 
 // ── Health check ───────────────────────────────────────────────────────────────
-app.get('/health', (_req, res) => res.json({ status: 'ok', ts: new Date().toISOString() }));
+app.get('/health', (_req, res) => res.json({ status: 'ok', setup: isSetupComplete(), ts: new Date().toISOString() }));
 
-// ── 404 handler ────────────────────────────────────────────────────────────────
+// ── 404 ────────────────────────────────────────────────────────────────────────
 app.use((_req, res) => res.status(404).json({ error: 'Not found' }));
 
 // ── Global error handler ───────────────────────────────────────────────────────
 app.use((err, _req, res, _next) => {
-  console.error('[server] Unhandled error:', err.message);
+  console.error('[server]', err.message);
   res.status(500).json({ success: false, error: 'Internal server error' });
 });
 
 app.listen(PORT, () => {
-  console.log(`\n  Event Enquiry Platform`);
-  console.log(`  ─────────────────────────────────`);
-  console.log(`  Server running on http://localhost:${PORT}`);
-  console.log(`  Health check: http://localhost:${PORT}/health`);
-  console.log(`  Demo page:    http://localhost:${PORT}/demo`);
-  console.log(`  API endpoint: http://localhost:${PORT}/api/enquiry\n`);
+  const cfg = getConfig();
+  console.log(`\n  EnquiryWidget`);
+  console.log(`  ──────────────────────────────────`);
+  console.log(`  Server:    http://localhost:${PORT}`);
+  if (!isSetupComplete()) {
+    console.log(`\n  ⚙️  First run — open the link above to get started.\n`);
+  } else {
+    console.log(`  Dashboard: http://localhost:${PORT}/dashboard`);
+    console.log(`  Setup:     http://localhost:${PORT}/setup`);
+    console.log(`  API:       http://localhost:${PORT}/api/enquiry`);
+    console.log(`  AI:        ${cfg.aiProvider || 'smart-template'}\n`);
+  }
 });

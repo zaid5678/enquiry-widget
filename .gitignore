@@ -1,5 +1,6 @@
 node_modules/
 server/.env
+server/config.json
 server/submissions.json
 .DS_Store
 *.log

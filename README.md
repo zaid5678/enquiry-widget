@@ -1,27 +1,24 @@
 # EnquiryWidget
 
-A self-hosted, embeddable event booking and enquiry form for any website. Drop in a single script tag and get a beautifully designed form that uses AI to generate personalised confirmation emails, notifies you with an intelligent briefing, and logs every submission — all without a database.
+A self-hosted, embeddable event booking and enquiry form for any website. Drop one script tag into any page and get a beautifully designed form that generates personalised confirmation emails, notifies you through a built-in dashboard, and logs every submission — with no database, no API key, and no configuration required to get started.
 
 ---
 
-## Quick Start
+## Quick Start — no configuration needed
 
 ```bash
-# 1. Clone the repo
-git clone https://github.com/your-org/enquiry-widget.git
+# 1. Clone and install
+git clone https://github.com/zaid5678/enquiry-widget.git
 cd enquiry-widget
-
-# 2. Run the setup script
 bash setup.sh
 
-# 3. Fill in your details
-nano server/.env   # or open it in any text editor
-
-# 4. Start the server
+# 2. Start the server
 cd server && npm start
 ```
 
-Then open **http://localhost:3001/demo** to see the widget live.
+Then open **http://localhost:3001** — you'll be guided through a simple setup wizard in the browser. No editing config files.
+
+The form works immediately with zero configuration. The setup wizard lets you optionally add email notifications and upgrade to a local AI model.
 
 ---
 

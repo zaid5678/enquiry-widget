@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Login — EnquiryWidget</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Fraunces:wght@600&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #F5F3EF; font-family: 'DM Sans', system-ui, sans-serif; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+    .card { background: #FAFAF7; padding: 48px 40px; max-width: 380px; width: 100%; }
+    h1 { font-family: 'Fraunces', Georgia, serif; font-size: 24px; font-weight: 600; color: #1A1A1A; margin-bottom: 8px; letter-spacing: -0.02em; }
+    p { font-size: 14px; color: #6B6560; margin-bottom: 32px; line-height: 1.5; }
+    label { display: block; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #9B9590; margin-bottom: 8px; }
+    input[type="password"] { display: block; width: 100%; border: none; border-bottom: 1.5px solid #E8E5E0; background: transparent; padding: 10px 0; font-family: 'DM Sans', sans-serif; font-size: 18px; color: #1A1A1A; outline: none; letter-spacing: 0.2em; transition: border-color 150ms; }
+    input[type="password"]:focus { border-bottom-color: #C4652E; }
+    .err { font-size: 13px; color: #C0392B; margin-top: 8px; display: none; }
+    .err.show { display: block; }
+    button { width: 100%; margin-top: 28px; background: #1A1A1A; color: white; border: none; padding: 14px; font-family: 'Fraunces', Georgia, serif; font-size: 16px; font-weight: 600; cursor: pointer; transition: filter 150ms; }
+    button:hover { filter: brightness(1.15); }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Dashboard</h1>
+    <p>Enter your PIN to view submissions.</p>
+    <form method="POST" action="/dashboard/login">
+      <label>PIN</label>
+      <input type="password" name="pin" id="pin" inputmode="numeric" autofocus autocomplete="current-password" maxlength="20">
+      <p class="err<?= isset($_GET['error']) ? ' show' : '' ?>" id="err-msg">Incorrect PIN. Please try again.</p>
+      <button type="submit">Enter →</button>
+    </form>
+  </div>
+  <script>
+    // Show error if redirected with ?error=1
+    if (window.location.search.includes('error=1')) {
+      document.getElementById('err-msg').classList.add('show');
+    }
+  </script>
+</body>
+</html>
