@@ -71,6 +71,54 @@ async function sendEmail({ to, from, replyTo, subject, html }) {
   await getTransporter().sendMail({ from, to, replyTo, subject, html });
 }
 
+function esc(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+// Converts the plain-text AI briefing (section headers + "- " bullet lines)
+// into readable HTML — real <ul><li> bullets instead of a raw text dump.
+function briefingToHtml(text) {
+  if (!text) return '';
+  const HEADER_RE = /^(Summary|Flags|Talking Points|All Submitted Fields|Key Details|Notes)\s*:?$/i;
+
+  let html = '';
+  let listBuffer = [];
+
+  function flushList() {
+    if (!listBuffer.length) return;
+    html += `<ul style="margin:0 0 14px;padding-left:20px;">` +
+      listBuffer.map(li => `<li style="margin-bottom:6px;font-size:14px;line-height:1.6;color:#2C2C2C;">${li}</li>`).join('') +
+      `</ul>`;
+    listBuffer = [];
+  }
+
+  text.split('\n').forEach(raw => {
+    const line = raw.trim();
+    if (!line || /^[─—=-]{3,}$/.test(line)) return;
+
+    if (HEADER_RE.test(line)) {
+      flushList();
+      html += `<p style="margin:16px 0 8px;font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#C4652E;">${esc(line.replace(/:$/, ''))}</p>`;
+      return;
+    }
+
+    const bulletMatch = line.match(/^[-•]\s+(.*)$/);
+    if (bulletMatch) {
+      listBuffer.push(esc(bulletMatch[1]));
+      return;
+    }
+
+    flushList();
+    html += `<p style="margin:0 0 10px;font-size:14px;line-height:1.6;color:#2C2C2C;">${esc(line)}</p>`;
+  });
+
+  flushList();
+  return html || `<p style="margin:0;font-size:14px;color:#2C2C2C;">${esc(text)}</p>`;
+}
+
 function paragraphsToHtml(text) {
   return text
     .split(/\n{2,}/)
@@ -212,15 +260,15 @@ async function sendOwnerEmail(submission, aiOwnerBriefing) {
   if (!ownerEmail) { console.log('[email] No owner email set — skipping owner notification'); return; }
 
   const subject         = `New Enquiry: ${submission.eventType || 'Form'} — ${submission.name || 'Unknown'}`;
-  const fallbackBriefing = `New submission received.\n` +
-    Object.entries(submission).filter(([k, v]) => !k.startsWith('_') && v).map(([k, v]) => `${k}: ${v}`).join('\n');
+  const fallbackBriefing = `Summary\nNew submission received.\n\nAll Submitted Fields\n` +
+    Object.entries(submission).filter(([k, v]) => !k.startsWith('_') && v).map(([k, v]) => `- ${k}: ${v}`).join('\n');
 
   const html = fill(loadTemplate('owner-email.html'), {
     EVENT_TYPE:     submission.eventType || 'Enquiry',
     NAME:           submission.name      || 'Unknown',
     RECEIVED_AT:    new Date().toLocaleString('en-GB', { dateStyle: 'full', timeStyle: 'short' }),
     DETAIL_ROWS:    buildOwnerDetailRows(submission),
-    AI_BRIEFING:    aiOwnerBriefing || fallbackBriefing,
+    AI_BRIEFING:    briefingToHtml(aiOwnerBriefing || fallbackBriefing),
     ENQUIRER_EMAIL: submission.email || '',
     BUSINESS_EMAIL: ownerEmail,
     BUSINESS_NAME:  businessName,

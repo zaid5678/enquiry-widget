@@ -91,11 +91,18 @@ A warm, personalised email reply body confirming their submission was received.
 </client_reply>
 
 <owner_briefing>
-Internal briefing for the business owner.
-- Summary: 1-2 sentences on what this person wants.
-- Flags: anything notable (urgency, missing info, unusual requests).
-- Talking Points: 2-3 questions for the follow-up call.
-Be direct — this is an internal note.
+Internal briefing for the business owner. Format it EXACTLY like this, plain text (no markdown symbols other than the dashes shown):
+
+Summary
+One to two sentences on what this person wants.
+
+Flags
+- Anything notable (urgency, missing info, unusual requests) as short bullet lines. Omit this section if there's nothing notable.
+
+Talking Points
+- 2-3 short bullet lines, each a question or topic for the follow-up call.
+
+Be direct — this is an internal note. Keep each bullet to one short line.
 </owner_briefing>`;
 }
 

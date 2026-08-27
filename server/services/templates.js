@@ -215,7 +215,6 @@ function generateOwnerBriefing(fields, meta) {
   const lines   = [];
 
   lines.push('Summary');
-  lines.push('───────');
   const parts = [`${name} submitted a form`];
   if (eventType)    parts.push(`re: ${eventType.toLowerCase()}`);
   if (preferredDate) parts.push(`on ${formatDate(preferredDate)}`);
@@ -223,36 +222,39 @@ function generateOwnerBriefing(fields, meta) {
   if (budgetRange)  parts.push(`budget: ${budgetRange}`);
   lines.push(parts.join(' ') + '.');
 
-  // Include a dump of all fields for the owner
-  const allFieldLines = Object.entries(fields)
-    .filter(([k, v]) => !k.startsWith('_') && v)
-    .map(([k, v]) => `  ${k}: ${v}`);
-  if (allFieldLines.length) {
+  const flags = [];
+  if (days !== null && days < 14)       flags.push(`⚠️ URGENT — date is in ${days} days`);
+  else if (days !== null && days < 42)  flags.push(`⏱ Short timeline — ${days} days away`);
+  if (!preferredDate)                   flags.push('📅 No date specified');
+  if (!guestCount)                      flags.push('👥 Guest count not given');
+  if (!budgetRange)                     flags.push('💷 Budget not stated');
+  if (guestCount && parseInt(guestCount) > 150) flags.push(`👥 Large group (${guestCount})`);
+  if (message && message.length < 40)   flags.push('📝 Very brief message — may need prompting');
+  if (!meta.structured)                 flags.push('ℹ️ Submitted via form bridge (custom form)');
+  profile.ownerFlags.forEach(f => flags.push(`ℹ️ ${f}`));
+
+  if (flags.length) {
     lines.push('');
-    lines.push('All submitted fields:');
-    allFieldLines.forEach(l => lines.push(l));
+    lines.push('Flags');
+    flags.forEach(f => lines.push(`- ${f}`));
   }
 
   lines.push('');
-  lines.push('Flags');
-  lines.push('─────');
-  if (days !== null && days < 14)       lines.push(`⚠️  URGENT — date is in ${days} days`);
-  else if (days !== null && days < 42)  lines.push(`⏱  Short timeline — ${days} days away`);
-  if (!preferredDate)                   lines.push('📅  No date specified');
-  if (!guestCount)                      lines.push('👥  Guest count not given');
-  if (!budgetRange)                     lines.push('💷  Budget not stated');
-  if (guestCount && parseInt(guestCount) > 150) lines.push(`👥  Large group (${guestCount})`);
-  if (message && message.length < 40)   lines.push('📝  Very brief message — may need prompting');
-  if (!meta.structured)                 lines.push('ℹ️  Submitted via form bridge (custom form)');
-  profile.ownerFlags.forEach(f => lines.push(`ℹ️  ${f}`));
-
-  lines.push('');
   lines.push('Talking Points');
-  lines.push('──────────────');
   const tps = [...profile.questions];
   if (!preferredDate) tps.unshift('Confirm their preferred date');
   if (!guestCount)    tps.unshift('Get an estimate on numbers');
-  tps.slice(0, 3).forEach((tp, i) => lines.push(`${i + 1}. ${tp}`));
+  tps.slice(0, 3).forEach(tp => lines.push(`- ${tp}`));
+
+  // Include a dump of all fields for the owner
+  const allFieldLines = Object.entries(fields)
+    .filter(([k, v]) => !k.startsWith('_') && v)
+    .map(([k, v]) => `- ${k}: ${v}`);
+  if (allFieldLines.length) {
+    lines.push('');
+    lines.push('All Submitted Fields');
+    allFieldLines.forEach(l => lines.push(l));
+  }
 
   return lines.join('\n');
 }
