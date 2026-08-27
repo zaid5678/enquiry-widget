@@ -19,7 +19,7 @@ app.use(cors({
     if (!origin) return cb(null, true);
     const allowed = (process.env.CORS_ORIGINS || '')
       .split(',').map(o => o.trim()).filter(Boolean);
-    if (allowed.length === 0 || allowed.includes(origin)) return cb(null, true);
+    if (allowed.length === 0 || allowed.includes('*') || allowed.includes(origin)) return cb(null, true);
     cb(new Error(`CORS: origin "${origin}" not permitted`));
   },
   methods: ['GET', 'POST', 'OPTIONS'],
@@ -71,6 +71,9 @@ app.use((_req, res) => res.status(404).json({ error: 'Not found' }));
 // ── Global error handler ───────────────────────────────────────────────────────
 app.use((err, _req, res, _next) => {
   console.error('[server]', err.message);
+  if (err.message && err.message.startsWith('CORS:')) {
+    return res.status(403).json({ success: false, error: err.message });
+  }
   res.status(500).json({ success: false, error: 'Internal server error' });
 });
 
