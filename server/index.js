@@ -13,6 +13,10 @@ const dashboardRouter = require('./routes/dashboard');
 const app  = express();
 const PORT = process.env.PORT || 3001;
 
+// Render (and most PaaS hosts) sit behind a reverse proxy — trust its
+// X-Forwarded-For so express-rate-limit identifies clients by real IP.
+app.set('trust proxy', 1);
+
 // ── CORS ───────────────────────────────────────────────────────────────────────
 app.use(cors({
   origin(origin, cb) {

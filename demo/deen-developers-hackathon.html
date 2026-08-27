@@ -185,6 +185,59 @@
   button[type="submit"].eq-bridge-loading { opacity: 0.6; cursor: not-allowed; }
 
   .eq-bridge-input-error { border-color: var(--red) !important; }
+
+  #hackathon-success {
+    display: none;
+    background: var(--panel);
+    border: 1px solid var(--accent);
+    border-radius: 16px;
+    padding: 40px 28px;
+    text-align: center;
+  }
+  #hackathon-success.visible { display: block; }
+  .success-check {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 20px;
+  }
+  .success-check svg { width: 26px; height: 26px; }
+  #hackathon-success h3 {
+    font-weight: 800;
+    font-size: 20px;
+    letter-spacing: -0.01em;
+    margin: 0 0 8px;
+  }
+  #hackathon-success p {
+    color: var(--muted);
+    font-size: 14px;
+    max-width: 40ch;
+    margin: 0 auto;
+  }
+
+  #hackathon-error {
+    display: none;
+    margin-top: 14px;
+    padding: 12px 16px;
+    background: #2A1210;
+    border: 1px solid var(--red);
+    border-radius: 8px;
+    font-size: 13px;
+    color: var(--red);
+  }
+  .sr-only {
+    position: absolute;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden;
+    clip: rect(0,0,0,0);
+    white-space: nowrap;
+    border: 0;
+  }
 </style>
 </head>
 <body>
@@ -210,7 +263,11 @@
   <h2>Register your spot</h2>
   <p class="section-sub">Tell us who you are and what you're hoping to build — we'll follow up with venue details and a Discord invite.</p>
 
-  <form id="hackathon-form" data-enquiry-bridge data-api="https://enquiry-widget.onrender.com/api/enquiry" data-success-message="You're in! Check your email for confirmation and next steps.">
+  <form id="hackathon-form" data-enquiry-bridge
+    data-api="https://enquiry-widget.onrender.com/api/enquiry"
+    data-success-message="You're in! Check your email for confirmation and next steps."
+    data-success-selector="#status-sink"
+    data-error-selector="#hackathon-error">
 
     <div class="row-2">
       <div>
@@ -277,9 +334,28 @@
     </div>
 
     <button type="submit">Register for the hackathon</button>
+
+    <div id="hackathon-error" role="alert"></div>
+    <div id="status-sink" class="sr-only" aria-live="polite"></div>
   </form>
 
+  <div id="hackathon-success" role="status" aria-live="polite">
+    <div class="success-check">
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M5 13l4 4L19 7" stroke="#1A1200" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <h3>You're in!</h3>
+    <p>Check your email for confirmation and next steps. We can't wait to see what you build.</p>
+  </div>
+
   <script src="https://enquiry-widget.onrender.com/widget/enquiry-widget.min.js"></script>
+  <script>
+    document.getElementById('hackathon-form').addEventListener('enquiry:success', function() {
+      document.getElementById('hackathon-success').classList.add('visible');
+      document.getElementById('hackathon-success').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  </script>
 
 </body>
 </html>
