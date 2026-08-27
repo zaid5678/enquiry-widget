@@ -105,6 +105,54 @@
 
     .list-header-title { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 
+    .tabs { display: flex; gap: 4px; }
+    .tab-btn {
+      font-family: 'DM Sans', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      background: none;
+      border: none;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 120ms, color 120ms;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active { background: var(--accent); color: white; }
+
+    .group-section { border-bottom: 1px solid var(--border); }
+    .group-header {
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #F5F2EE;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--text);
+    }
+    .group-count {
+      background: var(--sage);
+      color: white;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 10px;
+    }
+    .groups-empty { padding: 60px 24px; text-align: center; color: var(--muted); }
+    .groups-empty h3 { font-family: 'Fraunces', Georgia, serif; font-size: 18px; font-weight: 400; font-style: italic; margin-bottom: 8px; color: #9B9590; }
+    .groups-empty p { font-size: 13px; line-height: 1.6; }
+    .groups-method {
+      padding: 10px 20px;
+      font-size: 12px;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      background: var(--card);
+    }
+
     .list-empty {
       padding: 60px 24px;
       text-align: center;
@@ -248,7 +296,11 @@
     <!-- List -->
     <div class="list-panel" id="list-panel">
       <div class="list-header">
-        <span class="list-header-title">All Enquiries</span>
+        <span class="list-header-title">Enquiries</span>
+        <div class="tabs">
+          <button class="tab-btn active" id="tab-all" onclick="switchTab('all')">All</button>
+          <button class="tab-btn" id="tab-groups" onclick="switchTab('groups')">Group by Interest</button>
+        </div>
       </div>
       <div id="list-body">
         <!-- Cards injected by JS -->
@@ -257,6 +309,7 @@
           <p>When someone fills in your form,<br>their submission will appear here.</p>
         </div>
       </div>
+      <div id="groups-body" style="display:none;"></div>
     </div>
 
     <!-- Detail -->
@@ -356,6 +409,9 @@
       var c = document.getElementById('detail-content');
       c.style.display = 'block';
 
+      var KNOWN_KEYS = ['id','name','email','phone','receivedAt','read','_mode','_email',
+        'eventType','preferredDate','guestCount','budgetRange','referralSource','message'];
+
       var rows = [
         s.email       ? ['Email',         '<a href="mailto:' + esc(s.email) + '" style="color:var(--accent);">' + esc(s.email) + '</a>'] : null,
         s.phone       ? ['Phone',         esc(s.phone)]       : null,
@@ -365,6 +421,14 @@
         s.budgetRange ? ['Budget',        esc(s.budgetRange)]  : null,
         s.referralSource ? ['How They Found Us', esc(s.referralSource)] : null,
       ].filter(Boolean);
+
+      // Any custom fields from a generic form-bridge submission (idea,
+      // tracks, dietary requirements, etc.) — show them too.
+      Object.keys(s).forEach(function(k) {
+        if (KNOWN_KEYS.indexOf(k) !== -1 || !s[k]) return;
+        var label = k.replace(/[-_]/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').replace(/\b\w/g, function(c){ return c.toUpperCase(); });
+        rows.push([label, esc(s[k])]);
+      });
 
       var rowsHtml = rows.map(function(r) {
         return '<div class="detail-row"><div class="detail-key">' + r[0] + '</div><div class="detail-val">' + r[1] + '</div></div>';
@@ -389,10 +453,12 @@
           '<div class="detail-grid">' + rowsHtml + '</div>' +
         '</div>' +
 
-        '<div class="detail-section">' +
-          '<div class="detail-section-title">Their Message</div>' +
-          '<div class="message-block">' + esc(s.message) + '</div>' +
-        '</div>';
+        (s.message ?
+          '<div class="detail-section">' +
+            '<div class="detail-section-title">Their Message</div>' +
+            '<div class="message-block">' + esc(s.message) + '</div>' +
+          '</div>'
+        : '');
     }
 
     function updateStats() {
@@ -407,6 +473,63 @@
       } else {
         badge.classList.remove('show');
       }
+    }
+
+    var groupsLoaded = false;
+
+    function switchTab(tab) {
+      document.getElementById('tab-all').classList.toggle('active', tab === 'all');
+      document.getElementById('tab-groups').classList.toggle('active', tab === 'groups');
+      document.getElementById('list-body').style.display   = tab === 'all' ? '' : 'none';
+      document.getElementById('groups-body').style.display = tab === 'groups' ? '' : 'none';
+      if (tab === 'groups' && !groupsLoaded) loadGroups();
+    }
+
+    function loadGroups() {
+      var body = document.getElementById('groups-body');
+      body.innerHTML = '<div class="groups-empty"><p>Grouping submissions by interest…</p></div>';
+
+      fetch('/api/dashboard/groups')
+        .then(function(r) {
+          if (r.status === 401) { window.location.href = '/dashboard/login'; return null; }
+          return r.json();
+        })
+        .then(function(data) {
+          if (!data) return;
+          groupsLoaded = true;
+          renderGroups(data);
+        })
+        .catch(function(e) {
+          body.innerHTML = '<div class="groups-empty"><h3>Couldn\'t load groups</h3><p>Try again in a moment.</p></div>';
+          console.error('Failed to load groups:', e);
+        });
+    }
+
+    function renderGroups(data) {
+      var body = document.getElementById('groups-body');
+      var groups = data.groups || [];
+
+      if (!groups.length) {
+        body.innerHTML = '<div class="groups-empty"><h3>Nothing to group yet</h3><p>Once people share what they\'re interested in, they\'ll be clustered here.</p></div>';
+        return;
+      }
+
+      var methodLabel = data.method === 'ai' ? 'Grouped by AI — understands meaning, not just wording' : 'Grouped by keyword matching';
+      var html = '<div class="groups-method">' + esc(methodLabel) + '</div>';
+
+      groups.forEach(function(g) {
+        html += '<div class="group-section">' +
+          '<div class="group-header"><span>' + esc(g.label) + '</span><span class="group-count">' + g.members.length + '</span></div>';
+        g.members.forEach(function(m) {
+          html += '<div class="sub-card" data-id="' + esc(m.id) + '" onclick="switchTab(\'all\'); selectSubmission(\'' + esc(m.id) + '\')">' +
+            '<div class="sub-card-top"><span class="sub-name">' + esc(m.name) + '</span></div>' +
+            '<div class="sub-preview">' + esc((m.text || '').slice(0, 90)) + '</div>' +
+          '</div>';
+        });
+        html += '</div>';
+      });
+
+      body.innerHTML = html;
     }
 
     function loadSubmissions() {

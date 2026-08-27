@@ -2,6 +2,7 @@ const express = require('express');
 const crypto  = require('crypto');
 const { getConfig } = require('../config');
 const { getSubmissions, markRead } = require('../services/logger');
+const { groupSubmissions } = require('../services/grouping');
 
 const router = express.Router();
 
@@ -64,6 +65,22 @@ router.get('/api/submissions', (req, res) => {
   const limit  = Math.min(parseInt(req.query.limit  || '50', 10), 200);
   const offset = parseInt(req.query.offset || '0', 10);
   res.json(getSubmissions({ limit, offset }));
+});
+
+// ── GET /api/dashboard/groups ──────────────────────────────────────────────────
+router.get('/api/groups', async (req, res) => {
+  const token = req.cookies && req.cookies[SESSION_COOKIE];
+  if (isPinRequired() && !validTokens.has(token)) {
+    return res.status(401).json({ error: 'Unauthorised' });
+  }
+  const { items } = getSubmissions({ limit: 500, offset: 0 });
+  try {
+    const result = await groupSubmissions(items);
+    res.json(result);
+  } catch (err) {
+    console.error('[dashboard] Grouping failed:', err.message);
+    res.status(500).json({ error: 'Grouping failed' });
+  }
 });
 
 // ── POST /api/dashboard/read/:id ──────────────────────────────────────────────
