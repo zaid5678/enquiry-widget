@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Example Event Page</title>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    max-width: 720px;
+    margin: 40px auto;
+    padding: 0 20px;
+    color: #1a1a1a;
+    line-height: 1.6;
+  }
+  h1 { font-size: 28px; }
+  .hero {
+    background: #f5f5f7;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 32px;
+  }
+  #enquiry-form {
+    border: 1px solid #e5e5e5;
+    border-radius: 12px;
+    padding: 24px;
+  }
+</style>
+</head>
+<body>
+
+  <div class="hero">
+    <h1>Summer Rooftop Gala</h1>
+    <p>Join us for an unforgettable evening. Fill out the form below to enquire about booking this venue for your own event.</p>
+  </div>
+
+  <h2>Enquire Now</h2>
+  <div id="enquiry-form"></div>
+
+  <script
+    src="http://localhost:3001/widget/enquiry-widget.min.js"
+    data-api="http://localhost:3001/api/enquiry"
+    data-title="Book Your Event"
+  ></script>
+
+</body>
+</html>

@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deen Developers Hackathon</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #000000;
+    --panel: #0D0D0D;
+    --panel-2: #151515;
+    --border: #262626;
+    --ink: #FFFFFF;
+    --muted: #A0AEC0;
+    --accent: #FFB31A;
+    --accent-ink: #1A1200;
+    --blue: #3280FF;
+    --green: #56D364;
+    --red: #FA7970;
+    --purple: #DF8EF9;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    max-width: 720px;
+    margin: 40px auto 80px;
+    padding: 0 20px;
+    color: var(--ink);
+    background: var(--bg);
+    line-height: 1.6;
+  }
+  html { background: var(--bg); }
+
+  .hero {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px 28px;
+    margin-bottom: 32px;
+    position: relative;
+    overflow: hidden;
+  }
+  .logo-mark {
+    width: 40px;
+    height: 46px;
+    margin-bottom: 18px;
+  }
+  .hero .tag {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent-ink);
+    background: var(--accent);
+    padding: 4px 10px;
+    border-radius: 20px;
+    margin-bottom: 14px;
+  }
+  h1 {
+    font-family: 'Inter', sans-serif;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    font-size: 30px;
+    margin: 0 0 10px;
+  }
+  .hero p { color: var(--muted); margin: 0; max-width: 52ch; }
+  .meta-row {
+    display: flex;
+    gap: 18px;
+    flex-wrap: wrap;
+    margin-top: 20px;
+    font-size: 14px;
+  }
+  .meta-row span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 20px;
+    color: var(--ink);
+  }
+
+  h2 {
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    font-size: 21px;
+    margin-bottom: 6px;
+  }
+  .section-sub { color: var(--muted); font-size: 14px; margin-bottom: 20px; }
+
+  form#hackathon-form {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    display: grid;
+    gap: 18px;
+  }
+  .row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  @media (max-width: 560px) {
+    .row-2 { grid-template-columns: 1fr; }
+  }
+  label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  label .optional {
+    text-transform: none;
+    font-weight: 400;
+    font-style: italic;
+    color: #6B6560;
+  }
+  input, select, textarea {
+    width: 100%;
+    font-family: inherit;
+    font-size: 15px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--ink);
+    background: var(--panel-2);
+    outline: none;
+    transition: border-color 150ms ease;
+  }
+  input::placeholder, textarea::placeholder { color: #5A5A5A; }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+  }
+  select option { background: var(--panel-2); color: var(--ink); }
+  textarea { resize: vertical; min-height: 90px; }
+  fieldset {
+    border: none;
+    padding: 0;
+    margin: 0;
+  }
+  .checkbox-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .checkbox-group label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    text-transform: none;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink);
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    padding: 8px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .checkbox-group input { width: auto; margin: 0; accent-color: var(--accent); }
+
+  button[type="submit"] {
+    width: 100%;
+    background: var(--accent);
+    color: var(--accent-ink);
+    border: none;
+    padding: 14px 20px;
+    font-size: 15px;
+    font-weight: 700;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: filter 150ms ease, opacity 150ms ease;
+  }
+  button[type="submit"]:hover { filter: brightness(0.92); }
+  button[type="submit"].eq-bridge-loading { opacity: 0.6; cursor: not-allowed; }
+
+  .eq-bridge-input-error { border-color: var(--red) !important; }
+</style>
+</head>
+<body>
+
+  <div class="hero">
+    <svg class="logo-mark" viewBox="0 0 340 390" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M180.234 0H161.131V45.6814H180.234V0Z" fill="white"/>
+      <path d="M339.299 371.93V390H0.557648V371.93H339.299Z" fill="white"/>
+      <path d="M73.9209 160.3V149.602C73.9649 147.222 74.1409 144.776 74.405 142.287H74.449L74.999 138.553C78.2774 109.427 94.5152 57.3959 166.485 35.7146H173.658C257.752 61.0641 265.277 129.842 265.783 147.658H265.761L265.717 152.2V160.278H73.9209V160.3ZM168.774 53.5531C109.741 72.5707 95.8354 114.361 92.799 137.571L92.183 142.309H247.983L247.367 137.571C244.33 114.361 230.425 72.5925 171.392 53.5531L170.094 53.1383L168.774 53.5531Z" fill="white"/>
+      <path d="M265.783 332.228H73.9209V351.331H265.783V332.228Z" fill="white"/>
+      <path d="M194.019 333.889V265.218C194.019 247.851 178.967 238.802 172.484 235.705L170.682 234.842L168.88 235.705C162.398 238.78 147.324 247.806 147.324 265.218V333.889H129.569V265.218C129.569 230.462 164.112 218.072 168.045 216.767V177H173.32V216.767C177.253 218.072 211.796 230.462 211.796 265.218V333.889H194.019Z" fill="white"/>
+    </svg>
+    <span class="tag">Deen Developers</span>
+    <h1>Deen Developers Hackathon 2026</h1>
+    <p>A weekend for Muslim builders to ship tools that serve the ummah. Bring an idea, a teammate (or find one there), and we'll bring the rest.</p>
+    <div class="meta-row">
+      <span>📅 Sat–Sun, Oct 10–11, 2026</span>
+      <span>📍 London (venue TBC)</span>
+      <span>🏆 Prizes for top 3 teams</span>
+    </div>
+  </div>
+
+  <h2>Register your spot</h2>
+  <p class="section-sub">Tell us who you are and what you're hoping to build — we'll follow up with venue details and a Discord invite.</p>
+
+  <form id="hackathon-form" data-enquiry-bridge data-api="http://localhost:3001/api/enquiry" data-success-message="You're in! Check your email for confirmation and next steps.">
+
+    <div class="row-2">
+      <div>
+        <label for="name">Full name</label>
+        <input type="text" id="name" name="name" placeholder="Your name" required>
+      </div>
+      <div>
+        <label for="email">Email</label>
+        <input type="email" id="email" name="email" placeholder="you@example.com" required>
+      </div>
+    </div>
+
+    <div class="row-2">
+      <div>
+        <label for="phone">Phone number</label>
+        <input type="tel" id="phone" name="phone" placeholder="+44 7..." required>
+      </div>
+      <div>
+        <label for="experience">Experience level</label>
+        <select id="experience" name="experience">
+          <option value="">Select...</option>
+          <option value="First hackathon">First hackathon</option>
+          <option value="Some experience">Some experience</option>
+          <option value="Seasoned hacker">Seasoned hacker</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row-2">
+      <div>
+        <label for="team_status">Team status <span class="optional">optional</span></label>
+        <select id="team_status" name="team_status">
+          <option value="">Select...</option>
+          <option value="I have a team">I have a team</option>
+          <option value="Looking to be matched">Looking to be matched</option>
+          <option value="Solo, happy to stay solo">Solo, happy to stay solo</option>
+        </select>
+      </div>
+      <div>
+        <label for="dietary">Dietary requirements <span class="optional">optional</span></label>
+        <input type="text" id="dietary" name="dietary" placeholder="e.g. none, halal only, allergy...">
+      </div>
+    </div>
+
+    <div>
+      <label for="idea">Idea you'd like to bring</label>
+      <textarea id="idea" name="idea" placeholder="What are you hoping to build or explore this weekend?" required></textarea>
+    </div>
+
+    <fieldset>
+      <label>Interested tracks <span class="optional">optional</span></label>
+      <div class="checkbox-group">
+        <label><input type="checkbox" name="tracks" value="AI/ML"> AI/ML</label>
+        <label><input type="checkbox" name="tracks" value="Community Tools"> Community Tools</label>
+        <label><input type="checkbox" name="tracks" value="Fintech/Zakat"> Fintech/Zakat</label>
+        <label><input type="checkbox" name="tracks" value="Education"> Education</label>
+        <label><input type="checkbox" name="tracks" value="Open Source"> Open Source</label>
+      </div>
+    </fieldset>
+
+    <div>
+      <label for="referral">How did you hear about us? <span class="optional">optional</span></label>
+      <input type="text" id="referral" name="referral" placeholder="e.g. Twitter, a friend, a masjid flyer...">
+    </div>
+
+    <button type="submit">Register for the hackathon</button>
+  </form>
+
+  <script src="http://localhost:3001/widget/enquiry-widget.min.js"></script>
+
+</body>
+</html>
